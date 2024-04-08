@@ -29,6 +29,8 @@ class RingORAM:
         self.stash = []
         self.position_map = {}
         self.buckets = [[0, 0, 0] for _ in range(self.num_tree_blocks)]
+        self.num_real_blocks = [0 for _ in range(self.num_tree_blocks)]
+        self.max_capacity_bucket = 1  # 40% di bucket_size [40% reals - 60% dummies]
 
         self.initialize_position_map()
         self.initialize_buckets()
@@ -37,8 +39,10 @@ class RingORAM:
         possible_positions = list(range(self.num_tree_blocks))
         for i in range(1, self.num_blocks + 1):
             pos = random.choice(possible_positions)
-            self.position_map[i] = pos
-            possible_positions.remove(pos)
+            if self.num_real_blocks[pos] < self.max_capacity_bucket:
+                self.position_map[i] = pos
+            else:
+                possible_positions.remove(pos)
 
     def initialize_buckets(self):
         for block_id, bucket_id in self.position_map.items():
