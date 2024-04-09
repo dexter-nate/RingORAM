@@ -111,3 +111,4 @@ ring_oram.read_access(5)
 
 print("\nAfter Access:")
 ring_oram.print_state()
+#timeit \\
