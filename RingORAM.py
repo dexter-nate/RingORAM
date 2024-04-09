@@ -81,7 +81,7 @@ class RingORAM:
 
     def remap_block(self, block_id):
         current_bucket_id = self.position_map[block_id]
-        available_buckets = [i for i, bucket in enumerate(self.buckets) if all(block == 0 for block in bucket)]
+        available_buckets = [i for i, bucket in enumerate(self.buckets) if self.num_real_blocks[i] < self.max_capacity_bucket]
         if not available_buckets:
             raise Exception("!No Bucket Free!")
         new_bucket_id = random.choice(available_buckets)
