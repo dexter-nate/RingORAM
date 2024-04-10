@@ -1,5 +1,5 @@
 from Config import *
-from random import randint
+from random import randint, choice
 
 
 def generate_path(leaf_id):
@@ -8,15 +8,6 @@ def generate_path(leaf_id):
         leaf_id = math.ceil(leaf_id / 2) - 1
         path.append(leaf_id)
     return path
-
-
-def choose_leaf_id(lb_leaf_id, bucket_id):
-    leaf_id = bucket_id
-    if bucket_id < lb_leaf_id:
-        while leaf_id < lb_leaf_id:
-            child_id = randint(1, 2)
-            leaf_id = leaf_id * 2 + child_id
-    return leaf_id
 
 
 class RingORAM:
@@ -39,6 +30,12 @@ class RingORAM:
         def set_block_index(self, block_index):
             self.block_index = block_index
 
+        def set_new_value(self, data):
+            self.data = data
+
+        def invalidate(self):
+            self.valid = False
+
         def __str__(self):
             return f'data={self.data}, is_valid={self.valid}, block_index={self.block_index}'
 
@@ -52,6 +49,7 @@ class RingORAM:
         print(f'  MAX DB BUCKET:{MAX_DUMMY_BLOCKS}')
         print(f'     LEAVES NUM:{LEAVES_NUMBER}')
         print(f'      LB LEAVES:{LEAVES_OFFSET}')
+        self.stash = []
         self.position_map = {}
         self.buckets = [RingORAM.Bucket() for _ in range(BUCKETS_NUMBER)]
         for i in range(BUCKETS_NUMBER):
@@ -63,12 +61,12 @@ class RingORAM:
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
-            random_path = randint(0, LEAVES_NUMBER - 1)
+            random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
             self.position_map[i] = random_path
 
     def init_buckets(self):
         for block_id, random_path in self.position_map.items():
-            leaf_id = choose_leaf_id(LEAVES_OFFSET, random_path)
+            leaf_id = random_path
             real_path = generate_path(leaf_id)
             data = RingORAM.Block(f'block_idx:{block_id}', -1)
             block_index = randint(0, BUCKET_SIZE - 1)
@@ -80,12 +78,45 @@ class RingORAM:
                         and self.buckets[bucket_index].blocks[block_index].data == 'dummy_block'
                 ):
                     self.buckets[bucket_index].blocks[block_index] = data
-                    self.buckets[bucket_index].bucket_position_map[block_index] = data
+                    self.buckets[bucket_index].bucket_position_map[block_id] = block_index
                     self.buckets[bucket_index].current_real_block += 1
                     inserted = True
                     break
             if not inserted:
                 print('Error - No Buckets Free')
+
+    def access(self, block_id, operation, new_data):
+        print(f"TRY ACCESS BLOCK {block_id} - OPERATION {operation} -- NEW_DATA = {new_data}")
+        new_random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+        current_bucket_index = self.position_map[block_id]
+        self.position_map[block_id] = new_random_path
+
+        data = self.read_path(current_bucket_index, block_id)
+        if data is None:
+            print("Block not found in Buckets. Searching in Stash...")
+        if operation == 'W':
+            if data is not None:
+                data.set_new_value(new_data)
+
+        if data is not None:
+            self.stash.append(data)
+
+    def read_path(self, current_bucket_index, block_id):
+        data = None
+        path = generate_path(current_bucket_index)
+        for bucket_index in path:
+            available_positions = [p for p in range(BUCKET_SIZE) if p not in self.buckets[bucket_index].bucket_position_map.values()]
+            random_pos = choice(available_positions)
+            try:
+                block_index = self.buckets[bucket_index].bucket_position_map[block_id]
+                self.buckets[bucket_index].blocks[block_index].invalidate()
+                data = self.buckets[bucket_index].blocks[block_index]
+                print(data)
+            except KeyError:
+                self.buckets[bucket_index].blocks[random_pos].invalidate()
+                expected_dummy = self.buckets[bucket_index].blocks[random_pos]
+                print(expected_dummy)
+        return data
 
     def print_state(self):
         print("Position Map:", self.position_map)
@@ -93,7 +124,14 @@ class RingORAM:
         for i, bucket in enumerate(self.buckets):
             print("Bucket", i, ":", bucket, end=" -- ")
             print("Current Real Blocks:", bucket.current_real_block)
+        print("Stash:")
+        for block in self.stash:
+            print(block, end=" ")
 
 
 ring = RingORAM()
+ring.print_state()
+print()
+ring.access(5, 'R', None)
+print()
 ring.print_state()
