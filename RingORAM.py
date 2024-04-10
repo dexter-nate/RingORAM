@@ -22,14 +22,13 @@ def choose_leaf_id(lb_leaf_id, bucket_id):
 class RingORAM:
     class Bucket:
         def __init__(self):
-            self.blocks = [None] * BUCKET_SIZE  # Lista per memorizzare gli oggetti Block
+            self.blocks = [None] * BUCKET_SIZE
             self.bucket_position_map = {}
             self.current_real_block = 0
 
         def __str__(self):
-            # Estrai tutti i dati dai blocchi e crea una lista di tuple (data, is_valid, block_index)
-            data_list = [(block.data, block.valid, block.block_index) for block in self.blocks if block is not None]
-            return str(data_list)  # Converte la lista di tuple in una stringa
+            data_list = [(block.data, block.valid, block.block_index) for block in self.blocks]
+            return str(data_list)
 
     class Block:
         def __init__(self, data, block_index):
@@ -37,43 +36,53 @@ class RingORAM:
             self.data = data
             self.block_index = block_index
 
+        def set_block_index(self, block_index):
+            self.block_index = block_index
+
         def __str__(self):
             return f'data={self.data}, is_valid={self.valid}, block_index={self.block_index}'
 
-
     def __init__(self):
-        print(f'number of real blocks:{REAL_BLOCKS}')
-        print(f'total number of slots:{SLOTS_NUMBER}')
-        print(f'tree height:{TREE_HEIGHT}')
-        print(f'total number of bucket:{BUCKET_NUMBER}')
-        print(f'bucket size in blocks:{BUCKET_SIZE}')
-        print(f'max real block each bucket:{MAX_REAL_BLOCKS}')
-        print(f'max dummy block each bucket:{MAX_DUMMY_BLOCKS}')
-        print(f'leaf number:{LEAF_NUMBER}')
-        print(f'leaves start at index:{LEAVES_OFFSET}')
+        print(f'REAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
+        print(f'      SLOTS NUM:{SLOTS_NUMBER}')
+        print(f'    TREE HEIGHT:{TREE_HEIGHT}')
+        print(f'    BUCKETS NUM:{BUCKETS_NUMBER}')
+        print(f'    BUCKET SIZE:{BUCKET_SIZE}')
+        print(f'  MAX RB BUCKET:{MAX_REAL_BLOCKS}')
+        print(f'  MAX DB BUCKET:{MAX_DUMMY_BLOCKS}')
+        print(f'     LEAVES NUM:{LEAVES_NUMBER}')
+        print(f'      LB LEAVES:{LEAVES_OFFSET}')
         self.position_map = {}
-        self.buckets = [RingORAM.Bucket() for _ in range(BUCKET_NUMBER)]
+        self.buckets = [RingORAM.Bucket() for _ in range(BUCKETS_NUMBER)]
+        for i in range(BUCKETS_NUMBER):
+            for j in range(BUCKET_SIZE):
+                data = RingORAM.Block('dummy_block', j)
+                self.buckets[i].blocks[j] = data
         self.init_position_map()
         self.init_buckets()
-        self.print_state()
 
     def init_position_map(self):
-        for i in range(REAL_BLOCKS):
-            random_path = randint(0, LEAF_NUMBER - 1)
+        for i in range(REAL_BLOCKS_NUMBER):
+            random_path = randint(0, LEAVES_NUMBER - 1)
             self.position_map[i] = random_path
 
     def init_buckets(self):
         for block_id, random_path in self.position_map.items():
             leaf_id = choose_leaf_id(LEAVES_OFFSET, random_path)
             real_path = generate_path(leaf_id)
+            data = RingORAM.Block(f'block_idx:{block_id}', -1)
+            block_index = randint(0, BUCKET_SIZE - 1)
+            data.set_block_index(block_index)
             inserted = False
             for bucket_index in real_path:
-                if self.buckets[bucket_index].current_real_block < MAX_REAL_BLOCKS:
+                if (
+                        self.buckets[bucket_index].current_real_block < MAX_REAL_BLOCKS
+                        and self.buckets[bucket_index].blocks[block_index].data == 'dummy_block'
+                ):
+                    self.buckets[bucket_index].blocks[block_index] = data
+                    self.buckets[bucket_index].bucket_position_map[block_index] = data
+                    self.buckets[bucket_index].current_real_block += 1
                     inserted = True
-                    data = RingORAM.Block(f'access block:{block_id}', block_id)
-                    block_index_in_bucket = randint(0, BUCKET_SIZE - 1)
-                    self.buckets[bucket_index].blocks[block_index_in_bucket] = data
-                    self.buckets[bucket_index].bucket_position_map[block_index_in_bucket]=data
                     break
             if not inserted:
                 print('Error - No Buckets Free')
@@ -82,6 +91,9 @@ class RingORAM:
         print("Position Map:", self.position_map)
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
-            print("Bucket", i, ":", bucket)
+            print("Bucket", i, ":", bucket, end=" -- ")
+            print("Current Real Blocks:", bucket.current_real_block)
+
 
 ring = RingORAM()
+ring.print_state()
