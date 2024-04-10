@@ -2,7 +2,7 @@ class Config:
 
     #N
     #the size express as number of real block
-    REAL_BLOCKS= 2**2**20
+    REAL_BLOCKS= 2**20
 
     #Scalar to expand real_block with dummy block
     SC = 2
@@ -15,13 +15,13 @@ class Config:
     CHILD_FOR_BUCKET=2
 
     #Depth of the three ORAM
-    TREE_HEIGHT = math.ceil(math.log(N,CHILD_FOR_BUCKET))
+    TREE_HEIGHT = math.ceil(math.log(N,CHILD_FOR_BUCKET))-1
 
     #Total bucket in the tree
     BUCKET_NUMBER=sum(CHILD_FOR_BUCKT ** i for in in range(HEIGTH+1))
 
     #Bucket size in total slots hold
-    BUCKET_SIZE=SLOTS_NUMBER/BUKET_NUMBER
+    BUCKET_SIZE=SLOTS_NUMBER/BUCKET_NUMBER
 
     #Z
     #Reserved slots for real data each bucket
