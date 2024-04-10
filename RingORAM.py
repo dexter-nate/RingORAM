@@ -29,6 +29,8 @@ class RingORAM:
         self.stash = []
         self.position_map = {}
         self.buckets = [[0, 0, 0] for _ in range(self.num_tree_blocks)]
+        self.num_real_blocks = [0 for _ in range(self.num_tree_blocks)]
+        self.max_capacity_bucket = math.floor(size_bucket * 0.4)  # 40% di bucket_size [40% reals - 60% dummies]
 
         self.initialize_position_map()
         self.initialize_buckets()
@@ -36,9 +38,16 @@ class RingORAM:
     def initialize_position_map(self):
         possible_positions = list(range(self.num_tree_blocks))
         for i in range(1, self.num_blocks + 1):
-            pos = random.choice(possible_positions)
-            self.position_map[i] = pos
-            possible_positions.remove(pos)
+            found = False
+            while not found:
+                pos = random.choice(possible_positions)
+                if self.num_real_blocks[pos] < self.max_capacity_bucket:
+                    found = True
+                    self.position_map[i] = pos
+                    self.num_real_blocks[pos] += 1
+                else:
+                    possible_positions.remove(pos)
+        print(self.num_real_blocks)
 
     def initialize_buckets(self):
         for block_id, bucket_id in self.position_map.items():
@@ -72,7 +81,7 @@ class RingORAM:
 
     def remap_block(self, block_id):
         current_bucket_id = self.position_map[block_id]
-        available_buckets = [i for i, bucket in enumerate(self.buckets) if all(block == 0 for block in bucket)]
+        available_buckets = [i for i, bucket in enumerate(self.buckets) if self.num_real_blocks[i] < self.max_capacity_bucket]
         if not available_buckets:
             raise Exception("!No Bucket Free!")
         new_bucket_id = random.choice(available_buckets)
