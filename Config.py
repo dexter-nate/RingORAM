@@ -37,7 +37,7 @@ LEAVES_OFFSET = BUCKETS_NUMBER - LEAVES_NUMBER
 BLOCK_DATA_LENGTH = 8
 
 # Evict frequency
-EVICT_RATE = -1
+EVICT_RATE = 5
 
 # Stash capacity in number of block
 STASH_SIZE = MAX_DUMMY_BLOCKS * (TREE_HEIGHT + 1)

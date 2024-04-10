@@ -58,6 +58,7 @@ class RingORAM:
                 self.buckets[i].blocks[j] = data
         self.init_position_map()
         self.init_buckets()
+        self.round = 0
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
@@ -94,12 +95,18 @@ class RingORAM:
         data = self.read_path(current_bucket_index, block_id)
         if data is None:
             print("Block not found in Buckets. Searching in Stash...")
+            data = self.search_in_stash(block_id)
         if operation == 'W':
-            if data is not None:
-                data.set_new_value(new_data)
+            data.set_new_value(new_data)
 
-        if data is not None:
+        if data not in self.stash:
             self.stash.append(data)
+
+        self.round = (self.round + 1) % EVICT_RATE
+        if self.round == 0:
+            evict_path()
+
+        self.early_reshuffle()
 
     def read_path(self, current_bucket_index, block_id):
         data = None
@@ -118,19 +125,41 @@ class RingORAM:
                 print(expected_dummy)
         return data
 
+    def search_in_stash(self, block_id):
+        for block in self.stash:
+            if block.data == f'block_idx:{block_id}':
+                return block
+        return None
+
+    def evict_path(self):
+        """
+        Not implemented yet
+        """
+
+    def early_reshuffle(self):
+        """
+        Not implemented yet
+        """
+
     def print_state(self):
         print("Position Map:", self.position_map)
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
             print("Bucket", i, ":", bucket, end=" -- ")
             print("Current Real Blocks:", bucket.current_real_block)
-        print("Stash:")
-        for block in self.stash:
-            print(block, end=" ")
+        if len(self.stash) == 0:
+            print("!Empty Stash!")
+        else:
+            print("Stash:")
+            for block in self.stash:
+                print(block, end=" | ")
 
 
 ring = RingORAM()
 ring.print_state()
+print()
+ring.access(5, 'R', None)
+print()
 print()
 ring.access(5, 'R', None)
 print()
