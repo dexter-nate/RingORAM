@@ -37,6 +37,9 @@ class RingORAM:
         def invalidate(self):
             self.valid = False
 
+        def validate(self):
+            self.valid = True
+
         def __str__(self):
             return f'data={self.data}, is_valid={self.valid}, block_index={self.block_index}'
 
@@ -108,14 +111,14 @@ class RingORAM:
         if operation == 'W':
             data.set_new_value(new_data)
 
-        if data not in self.stash:
+        if data is not None and data not in self.stash:
             self.stash.append(data)
 
         self.round = (self.round + 1) % EVICT_RATE
         if self.round == 0:
             evict_path()
 
-        self.early_reshuffle()
+        self.early_reshuffle(current_bucket_index)
 
     def read_path(self, current_bucket_index, block_id):
         data = None
@@ -155,10 +158,43 @@ class RingORAM:
         Not implemented yet
         """
 
-    def early_reshuffle(self):
-        """
-        Not implemented yet
-        """
+    def early_reshuffle(self, bucket_index):
+        path = generate_path(bucket_index)
+        # READ BUCKET
+        for bucket_id in path:
+            available_positions = [p for p in range(BUCKET_SIZE) if p not in self.buckets[bucket_index].bucket_position_map.values()]
+            random_pos = choice(available_positions)
+            bucket = self.buckets[bucket_id]
+            if bucket.count >= MAX_DUMMY_BLOCKS:
+                print(f"RESHUFFLE BUCKET {bucket_id}")
+                for z in range(MAX_REAL_BLOCKS):
+                    if bucket.current_real_block > 0:
+                        for k in bucket.bucket_position_map.values():
+                            block = bucket.blocks[k]
+                            if block.valid:
+                                z += 1
+                                bucket.current_real_block -= 1
+                                self.stash.append(block)
+                    else:
+                        self.get_rand_dummy(bucket_id, random_pos, available_positions)
+
+                # WRITE BUCKET
+                max_reads = MAX_REAL_BLOCKS
+                for i in range(len(self.stash)):
+                    block = self.stash.pop(0)
+                    inserted = False
+                    block.validate()
+                    while not inserted:
+                        random_pos = choice(available_positions)
+                        bucket.blocks[random_pos] = block
+                        bucket.bucket_position_map[block.block_index] = random_pos
+                        self.position_map[block.block_index] = bucket_index
+                        bucket.current_real_block += 1
+                        inserted = True
+                    max_reads -= 1
+                    if max_reads == 0:
+                        break
+                    bucket.count = 0
 
     def print_state(self):
         print("Position Map:", self.position_map)
@@ -177,9 +213,7 @@ class RingORAM:
 ring = RingORAM()
 ring.print_state()
 print("\n")
-ring.access(5, 'R', None)
-ring.print_state()
+for i in range(MAX_DUMMY_BLOCKS):
+    ring.access(5, 'R', new_data=None)
 print("\n")
-ring.access(5, 'R', None)
 ring.print_state()
-print("\n")
