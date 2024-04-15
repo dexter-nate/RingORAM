@@ -51,12 +51,18 @@ class RingORAM:
         print(f'      LB LEAVES:{LEAVES_OFFSET}')
         self.stash = []
         self.position_map = {}
+
+        #star inserting all dummies
         self.buckets = [RingORAM.Bucket() for _ in range(BUCKETS_NUMBER)]
         for i in range(BUCKETS_NUMBER):
             for j in range(BUCKET_SIZE):
                 data = RingORAM.Block('dummy_block', j)
                 self.buckets[i].blocks[j] = data
+
+        #assign for each real block a random leaf
         self.init_position_map()
+
+        #push the real block into the oram tree
         self.init_buckets()
         self.round = 0
 
@@ -74,6 +80,7 @@ class RingORAM:
             data.set_block_index(block_index)
             inserted = False
             for bucket_index in real_path:
+            #check if bucket can accomodate real block and if yes it checks to overwrite only dummy block
                 if (
                         self.buckets[bucket_index].current_real_block < MAX_REAL_BLOCKS
                         and self.buckets[bucket_index].blocks[block_index].data == 'dummy_block'
@@ -86,8 +93,10 @@ class RingORAM:
             if not inserted:
                 print('Error - No Buckets Free')
 
+
     def access(self, block_id, operation, new_data):
         print(f"TRY ACCESS BLOCK {block_id} - OPERATION {operation} -- NEW_DATA = {new_data}")
+        #new_random_path should be choose between(0,2**TREE_HEIGHT-1)
         new_random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
         current_bucket_index = self.position_map[block_id]
         self.position_map[block_id] = new_random_path
