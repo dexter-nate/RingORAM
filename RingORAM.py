@@ -16,10 +16,11 @@ class RingORAM:
             self.blocks = [None] * BUCKET_SIZE
             self.bucket_position_map = {}
             self.current_real_block = 0
+            self.count = 0
 
         def __str__(self):
             data_list = [(block.data, block.valid, block.block_index) for block in self.blocks]
-            return str(data_list)
+            return str(data_list) + f' -- # READS: {self.count}'
 
     class Block:
         def __init__(self, data, block_index):
@@ -52,17 +53,17 @@ class RingORAM:
         self.stash = []
         self.position_map = {}
 
-        #star inserting all dummies
+        # Star inserting all dummies
         self.buckets = [RingORAM.Bucket() for _ in range(BUCKETS_NUMBER)]
         for i in range(BUCKETS_NUMBER):
             for j in range(BUCKET_SIZE):
                 data = RingORAM.Block('dummy_block', j)
                 self.buckets[i].blocks[j] = data
 
-        #assign for each real block a random leaf
+        # Assign for each real block a random leaf
         self.init_position_map()
 
-        #push the real block into the oram tree
+        # Push the real block into the oram tree
         self.init_buckets()
         self.round = 0
 
@@ -80,7 +81,7 @@ class RingORAM:
             data.set_block_index(block_index)
             inserted = False
             for bucket_index in real_path:
-            #check if bucket can accomodate real block and if yes it checks to overwrite only dummy block
+                # Check if bucket can store real block and if yes it checks to overwrite only dummy block
                 if (
                         self.buckets[bucket_index].current_real_block < MAX_REAL_BLOCKS
                         and self.buckets[bucket_index].blocks[block_index].data == 'dummy_block'
@@ -93,10 +94,9 @@ class RingORAM:
             if not inserted:
                 print('Error - No Buckets Free')
 
-
     def access(self, block_id, operation, new_data):
         print(f"TRY ACCESS BLOCK {block_id} - OPERATION {operation} -- NEW_DATA = {new_data}")
-        #new_random_path should be choose between(0,2**TREE_HEIGHT-1)
+        # New_random_path should be chosen between(0,2**TREE_HEIGHT-1)
         new_random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
         current_bucket_index = self.position_map[block_id]
         self.position_map[block_id] = new_random_path
@@ -123,16 +123,26 @@ class RingORAM:
         for bucket_index in path:
             available_positions = [p for p in range(BUCKET_SIZE) if p not in self.buckets[bucket_index].bucket_position_map.values()]
             random_pos = choice(available_positions)
+            self.buckets[bucket_index].count += 1
             try:
                 block_index = self.buckets[bucket_index].bucket_position_map[block_id]
-                self.buckets[bucket_index].blocks[block_index].invalidate()
-                data = self.buckets[bucket_index].blocks[block_index]
-                print(data)
+                if self.buckets[bucket_index].blocks[block_index].valid:
+                    self.buckets[bucket_index].blocks[block_index].invalidate()
+                    data = self.buckets[bucket_index].blocks[block_index]
+                    print(data)
+                else:
+                    data = self.buckets[bucket_index].bucket_position_map[0.1]
             except KeyError:
+                random_pos = self.get_rand_dummy(bucket_index, random_pos, available_positions)
                 self.buckets[bucket_index].blocks[random_pos].invalidate()
                 expected_dummy = self.buckets[bucket_index].blocks[random_pos]
                 print(expected_dummy)
         return data
+
+    def get_rand_dummy(self, bucket_index, random_pos, available_positions):
+        while not self.buckets[bucket_index].blocks[random_pos].valid:
+            random_pos = choice(available_positions)
+        return random_pos
 
     def search_in_stash(self, block_id):
         for block in self.stash:
@@ -157,7 +167,7 @@ class RingORAM:
             print("Bucket", i, ":", bucket, end=" -- ")
             print("Current Real Blocks:", bucket.current_real_block)
         if len(self.stash) == 0:
-            print("!Empty Stash!")
+            print("!Empty Stash!", end="")
         else:
             print("Stash:")
             for block in self.stash:
@@ -166,10 +176,10 @@ class RingORAM:
 
 ring = RingORAM()
 ring.print_state()
-print()
+print("\n")
 ring.access(5, 'R', None)
-print()
-print()
-ring.access(5, 'R', None)
-print()
 ring.print_state()
+print("\n")
+ring.access(5, 'R', None)
+ring.print_state()
+print("\n")
