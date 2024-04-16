@@ -28,11 +28,11 @@ class Block:
         self.data = data
 
     def invalidate(self):
-        self.valid = False
+        self.validity = False
 
 
     def validate(self):
-        self.valid = True
+        self.validity = True
 
     def is_valid(self):
         return validity
