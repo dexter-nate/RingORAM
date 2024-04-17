@@ -13,35 +13,46 @@ def generate_path(leaf_id):
 class RingORAM:
     class Bucket:
         def __init__(self):
-            self.blocks = [None] * BUCKET_SIZE
-            self.bucket_position_map = {}
-            self.current_real_block = 0
             self.count = 0
+            self.current_real_blocks = 0
+            self.dummies_pos = list(range(BUCKET_SIZE))
+            self.real_pos = {}
+            self.blocks = [RingORAM.Block(-1, 0, True, -1) for _ in range(BUCKET_SIZE)]
+
+        def get_block_offset(self, block_idx):
+            if block_idx in self.real_pos.keys():
+                offset_real_block = self.real_pos.pop(block_idx)
+                return offset_real_block
+            else:
+                offset_dummy_block = choice(self.dummies_pos)
+                self.dummies_pos.remove(offset_dummy_block)
+                return offset_dummy_block
+
+        def reset_dummies_pos(self):
+            self.dummies_pos = list(range(BUCKET_SIZE))
 
         def __str__(self):
-            data_list = [(block.data, block.valid, block.block_index) for block in self.blocks]
-            return str(data_list) + f' -- # READS: {self.count}'
+            block_str = "\n".join(str(block) for block in self.blocks)
+            return f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}"
 
     class Block:
-        def __init__(self, data, block_index):
-            self.valid = True
+        def __init__(self, idx, data, valid, path):
+            self.idx = idx
             self.data = data
-            self.block_index = block_index
-
-        def set_block_index(self, block_index):
-            self.block_index = block_index
-
-        def set_new_value(self, data):
-            self.data = data
+            self.valid = valid
+            self.path = path
 
         def invalidate(self):
             self.valid = False
 
-        def validate(self):
-            self.valid = True
+        def set_data(self, new_data):
+            self.data = new_data
+
+        def set_path(self, new_path):
+            self.path = new_path
 
         def __str__(self):
-            return f'data={self.data}, is_valid={self.valid}, block_index={self.block_index}'
+            return f"Idx: {self.idx}, Data: {self.data}, Valid: {self.valid}, Path: {self.path}"
 
     def __init__(self):
         print(f'REAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
@@ -58,10 +69,6 @@ class RingORAM:
 
         # Star inserting all dummies
         self.buckets = [RingORAM.Bucket() for _ in range(BUCKETS_NUMBER)]
-        for i in range(BUCKETS_NUMBER):
-            for j in range(BUCKET_SIZE):
-                data = RingORAM.Block('dummy_block', j)
-                self.buckets[i].blocks[j] = data
 
         # Assign for each real block a random leaf
         self.init_position_map()
@@ -72,148 +79,145 @@ class RingORAM:
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
-            random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
-            self.position_map[i] = random_path
+            rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+            self.position_map[i] = rand_path
 
     def init_buckets(self):
-        for block_id, random_path in self.position_map.items():
-            leaf_id = random_path
-            real_path = generate_path(leaf_id)
-            data = RingORAM.Block(f'block_idx:{block_id}', -1)
-            block_index = randint(0, BUCKET_SIZE - 1)
-            data.set_block_index(block_index)
-            inserted = False
-            for bucket_index in real_path:
-                # Check if bucket can store real block and if yes it checks to overwrite only dummy block
-                if (
-                        self.buckets[bucket_index].current_real_block < MAX_REAL_BLOCKS
-                        and self.buckets[bucket_index].blocks[block_index].data == 'dummy_block'
-                ):
-                    self.buckets[bucket_index].blocks[block_index] = data
-                    self.buckets[bucket_index].bucket_position_map[block_id] = block_index
-                    self.buckets[bucket_index].current_real_block += 1
-                    inserted = True
+        for block_idx, rand_path in self.position_map.items():
+            leaf_id = rand_path
+            path = generate_path(leaf_id)
+            block = RingORAM.Block(block_idx, block_idx, True, rand_path)
+            for bucket_idx in path:
+                bucket = self.buckets[bucket_idx]
+                if bucket.current_real_blocks < MAX_REAL_BLOCKS:
+                    rand_offset = choice(bucket.dummies_pos)
+                    bucket.dummies_pos.remove(rand_offset)
+                    bucket.real_pos[block_idx] = rand_offset
+                    bucket.blocks[rand_offset] = block
+                    bucket.current_real_blocks += 1
                     break
-            if not inserted:
-                print('Error - No Buckets Free')
 
-    def access(self, block_id, operation, new_data):
-        print(f"TRY ACCESS BLOCK {block_id} - OPERATION {operation} -- NEW_DATA = {new_data}")
-        # New_random_path should be chosen between(0,2**TREE_HEIGHT-1)
-        new_random_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
-        current_bucket_index = self.position_map[block_id]
-        self.position_map[block_id] = new_random_path
+    def access(self, block_idx, operation, new_data):
+        print(f"TRY ACCESS BLOCK {block_idx} - OPERATION {operation} -- NEW_DATA = {new_data} ↧")
+        new_rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+        current_rand_path = self.position_map[block_idx]
+        self.position_map[block_idx] = new_rand_path
 
-        data = self.read_path(current_bucket_index, block_id)
-        if data is None:
-            print("Block not found in Buckets. Searching in Stash...")
-            data = self.search_in_stash(block_id)
-        if operation == 'W':
-            data.set_new_value(new_data)
+        block = self.read_path(current_rand_path, block_idx)
 
-        if data is not None and data not in self.stash:
-            self.stash.append(data)
+        if block.idx == -1:
+            block = self.search_in_stash(block_idx)
+
+        if operation == 'R':
+            print(f"Send Data Block {block.data} to Client")
+        # Write
+        else:
+            block.set_data(new_data)
+
+        stash_block = RingORAM.Block(block_idx, block.data, True, new_rand_path)
+        self.stash.append(stash_block)
 
         self.round = (self.round + 1) % EVICT_RATE
         if self.round == 0:
-            evict_path()
+            self.evict_path()
 
-        self.early_reshuffle(current_bucket_index)
+        self.early_reshuffle(current_rand_path)
 
-    def read_path(self, current_bucket_index, block_id):
-        data = None
-        path = generate_path(current_bucket_index)
-        for bucket_index in path:
-            available_positions = [p for p in range(BUCKET_SIZE) if p not in self.buckets[bucket_index].bucket_position_map.values()]
-            random_pos = choice(available_positions)
-            self.buckets[bucket_index].count += 1
-            try:
-                block_index = self.buckets[bucket_index].bucket_position_map[block_id]
-                if self.buckets[bucket_index].blocks[block_index].valid:
-                    self.buckets[bucket_index].blocks[block_index].invalidate()
-                    data = self.buckets[bucket_index].blocks[block_index]
-                    print(data)
-                else:
-                    data = self.buckets[bucket_index].bucket_position_map[0.1]
-            except KeyError:
-                random_pos = self.get_rand_dummy(bucket_index, random_pos, available_positions)
-                self.buckets[bucket_index].blocks[random_pos].invalidate()
-                expected_dummy = self.buckets[bucket_index].blocks[random_pos]
-                print(expected_dummy)
-        return data
+    def read_path(self, current_bucket_idx, block_idx):
+        res = block = None
+        path = generate_path(current_bucket_idx)
+        for bucket_idx in path:
+            bucket = self.buckets[bucket_idx]
+            block_offset = bucket.get_block_offset(block_idx)
+            block = bucket.blocks[block_offset]
+            block.invalidate()
+            if block.idx != -1:
+                res = block
+            bucket.count += 1
+        if res is not None:
+            return res
+        return block
 
-    def get_rand_dummy(self, bucket_index, random_pos, available_positions):
-        while not self.buckets[bucket_index].blocks[random_pos].valid:
-            random_pos = choice(available_positions)
-        return random_pos
-
-    def search_in_stash(self, block_id):
+    def search_in_stash(self, block_idx):
+        print(f"SEARCH BLOCK {block_idx} IN STASH", end=" --> ")
         for block in self.stash:
-            if block.data == f'block_idx:{block_id}':
+            if block.idx == block_idx:
+                print(f"FOUND BLOCK {block_idx} IN STASH")
+                self.stash.remove(block)
                 return block
-        return None
+        return None  # it shouldn't happen
 
     def evict_path(self):
-        """
-        Not implemented yet
-        """
+        return
+
+    def read_bucket(self, bucket_idx):
+        z = 0
+        bucket = self.buckets[bucket_idx]
+
+        real_pos_copy = list(bucket.real_pos.keys())
+
+        for block_idx in real_pos_copy:
+            z += 1
+            offset_real_block = bucket.get_block_offset(block_idx)
+            block = bucket.blocks[offset_real_block]
+            bucket.current_real_blocks -= 1
+            self.stash.append(block)
+            print(f"READ REAL BLOCK {block} & INSERT IT INTO STASH")
+
+        for j in range(z, MAX_REAL_BLOCKS):
+            offset_dummy_block = bucket.get_block_offset(j)
+            block = bucket.blocks[offset_dummy_block]
+            print(f"READ DUMMY BLOCK {block}")
+
+    def write_bucket(self, bucket_idx):
+        bucket = self.buckets[bucket_idx]
+        bucket.reset_dummies_pos()
+        for _ in range(MAX_REAL_BLOCKS):
+            if self.stash:
+                block = self.stash.pop(0)
+                rand_offset = choice(bucket.dummies_pos)
+                bucket.dummies_pos.remove(rand_offset)
+                bucket.real_pos[block.idx] = rand_offset
+                bucket.blocks[rand_offset] = block
+                bucket.current_real_blocks += 1
+                print(f"WRITE BLOCK {block} INTO BUCKET {bucket_idx}")
+            else:
+                break  # if stash is empty
 
     def early_reshuffle(self, bucket_index):
-        path = generate_path(bucket_index)
-        # READ BUCKET
-        for bucket_id in path:
-            available_positions = [p for p in range(BUCKET_SIZE) if p not in self.buckets[bucket_index].bucket_position_map.values()]
-            random_pos = choice(available_positions)
-            bucket = self.buckets[bucket_id]
-            if bucket.count >= MAX_DUMMY_BLOCKS:
-                print(f"RESHUFFLE BUCKET {bucket_id}")
-                for z in range(MAX_REAL_BLOCKS):
-                    if bucket.current_real_block > 0:
-                        for k in bucket.bucket_position_map.values():
-                            block = bucket.blocks[k]
-                            if block.valid:
-                                z += 1
-                                bucket.current_real_block -= 1
-                                self.stash.append(block)
-                    else:
-                        self.get_rand_dummy(bucket_id, random_pos, available_positions)
-
-                # WRITE BUCKET
-                max_reads = MAX_REAL_BLOCKS
-                for i in range(len(self.stash)):
-                    block = self.stash.pop(0)
-                    inserted = False
-                    block.validate()
-                    while not inserted:
-                        random_pos = choice(available_positions)
-                        bucket.blocks[random_pos] = block
-                        bucket.bucket_position_map[block.block_index] = random_pos
-                        self.position_map[block.block_index] = bucket_index
-                        bucket.current_real_block += 1
-                        inserted = True
-                    max_reads -= 1
-                    if max_reads == 0:
-                        break
-                    bucket.count = 0
+        return
 
     def print_state(self):
         print("Position Map:", self.position_map)
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
-            print("Bucket", i, ":", bucket, end=" -- ")
-            print("Current Real Blocks:", bucket.current_real_block)
+            print("Bucket", i, ":")
+            print("  Count:", bucket.count)
+            print("  Real Positions:", bucket.real_pos)
+            print("  Dummy Positions:", bucket.dummies_pos)
+            print("  Blocks:")
+            for block in bucket.blocks:
+                print("    ", block)
         if len(self.stash) == 0:
-            print("!Empty Stash!", end="")
+            print("!Empty Stash!")
         else:
             print("Stash:")
             for block in self.stash:
-                print(block, end=" | ")
+                print("  ", block)
+        print("\n")
 
 
 ring = RingORAM()
+
+"""
 ring.print_state()
-print("\n")
-for i in range(MAX_DUMMY_BLOCKS):
-    ring.access(5, 'R', new_data=None)
-print("\n")
+ring.access(0, 'R', new_data=None)
+ring.access(0, 'R', new_data=None)
+ring.print_state()
+"""
+
+ring.print_state()
+ring.read_bucket(2)
+ring.print_state()
+ring.write_bucket(2)
 ring.print_state()

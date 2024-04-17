@@ -4,7 +4,7 @@ import math
 CHILD_FOR_BUCKET = 2
 
 # N - Size express as number of real block
-REAL_BLOCKS_NUMBER = CHILD_FOR_BUCKET ** 3 - 1
+REAL_BLOCKS_NUMBER = CHILD_FOR_BUCKET ** 2 - 1
 
 # Scalar to expand real_block with dummy block - Ideal implementation should go from 6n to 8n, real goes from 2n to 4n
 SC = 6
@@ -24,7 +24,7 @@ BUCKETS_NUMBER = CHILD_FOR_BUCKET ** (TREE_HEIGHT + 1) - 1
 # Bucket size in total slots hold
 BUCKET_SIZE = math.ceil(SLOTS_NUMBER / BUCKETS_NUMBER)
 
-# Z - reserved slots for real data each bucket
+# Z - max slots for real data each bucket
 MAX_REAL_BLOCKS = math.ceil(0.3 * BUCKET_SIZE)  # math.ceil(BUCKET_SIZE/SC)
 
 # S - reserved slots for dummy data each bucket
