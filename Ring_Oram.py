@@ -31,6 +31,10 @@ class RingORAM:
         def reset_dummies_pos(self):
             self.dummies_pos = list(range(BUCKET_SIZE))
 
+        def valid_all_block(self):
+            for block in self.blocks:
+                block.validate()
+
         def __str__(self):
             block_str = "\n".join(str(block) for block in self.blocks)
             return f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}"
@@ -44,6 +48,9 @@ class RingORAM:
 
         def invalidate(self):
             self.valid = False
+
+        def validate(self):
+            self.valid = True
 
         def set_data(self, new_data):
             self.data = new_data
@@ -172,6 +179,7 @@ class RingORAM:
     def write_bucket(self, bucket_idx):
         bucket = self.buckets[bucket_idx]
         bucket.reset_dummies_pos()
+        bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
                 block = self.stash.pop(0)
