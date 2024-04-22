@@ -89,6 +89,9 @@ class RingORAM:
             rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
             self.position_map[i] = rand_path
 
+    '''
+    to implement in RingOram bridge between ServerStorage and ClientStorage
+    '''
     def init_buckets(self):
         for block_idx, rand_path in self.position_map.items():
             leaf_id = rand_path

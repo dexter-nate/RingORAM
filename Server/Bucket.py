@@ -1,6 +1,6 @@
-import Config
 import Block
-from random import randint
+from random import choice
+from Config import BUCKET_SIZE
 
 '''
 Class that represent bucket in the binary tree
@@ -8,43 +8,64 @@ Class that represent bucket in the binary tree
 
 
 class Bucket:
-    # main constructor that creates an empty bucket that will be initialize from server storage with dummy and real data
-    # current_real_block refers to the number of blocks with real data and validity set to true
-    # read_time is the number of time the bucket is accessed to read dummy nor real block
 
-    def __init__(self, bucket_id):
-        self.blocks = [Block(i, i) for i in range(BUCKET_SIZE - 1)]
-        self.bucket_id = bucket
-        # metadata
-        self.current_real_block = 0
-        self.read_time = 0
+    # main constructor that creates an empty bucket that will be initialized from server storage with dummy
+    # and real data
+    # current_real_block refers to the number of blocks with real data and validity set to true
+    # count is the number of time the bucket is accessed to read dummy nor real block
+
+    def __init__(self):
+        self.blocks = [Block(-1, 0, -1) for _ in range(BUCKET_SIZE)]
+        self.count = 0
+        self.current_real_blocks = 0
+        self.dummies_pos = list(range(BUCKET_SIZE))
+        self.real_pos = {}
 
     def __str__(self):
-        return f'[BUCKET {self.bucket_id} INFO]  real block store at time:{self.current_real_block}'
+        block_str = "\n".join(str(block) for block in self.blocks)
+        return (f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}"
+                f", Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}")
 
-    # function that validate all blocks (real and non) inside the bucket bucket_index,after the early reshuffle procedure
+    # Function that validate all blocks (real and no) inside the bucket bucket_index,after the early reshuffle procedure
     def validate_all(self):
-        self.blocks = [block.validate() for block in self.blocks]
+        for block in self.blocks:
+            block.validate()
+
+    def reset_dummies_pos(self):
+        self.dummies_pos = list(range(BUCKET_SIZE))
+
+    def get_block_offset(self, block_idx):
+        if block_idx in self.real_pos.keys():
+            offset_real_block = self.real_pos.pop(block_idx)
+            return offset_real_block
+        else:
+            offset_dummy_block = choice(self.dummies_pos)
+            self.dummies_pos.remove(offset_dummy_block)
+            return offset_dummy_block
+
+
+'''
+    # function that read sequentially a random valid dummy ,starting from a random position
+    def get_random_dummy(self):
+        starting_pos = randint(0, BUCKET_SIZE - 1)
+
+        while not self.blocks[starting_pos].is_valid():
+            starting_pos += 1 % BUCKET_SIZE
+
+        self.blocks[starting_pos].invalidate()
+        return self.blocks[starting_pos]
 
     # function that search for a real block by its block_id if not found,it returns a random selected dummy block
     def get_block(self, block_id):
         self.read_time += 1
         if self.current_real_block == 0:
-            return get_random_dummy
+            return self.get_random_dummy()
 
-        block_to_return = [block for block in self.block if block.id == block_id]
+        block_to_return = [block for block in self.blocks if block.id == block_id]
         if not block_to_return:
-            return get_random_dummy
+            return self.get_random_dummy()
         else:
             block_to_return[0].invalidate()
             return block_to_return[0]
+'''
 
-    # function that read sequentially a random valid dummy ,starting from a random position
-    def get_random_dummy(self):
-        starting_pos = rndint(BUCKET_SIZE - 1)
-
-        while not self.block[starting_pos].is_valid():
-            starting_pos += 1 % BUCKET_SIZE
-
-        self.blocks[starting_pos].invalidate()
-        return self.blocks[starting_pos]

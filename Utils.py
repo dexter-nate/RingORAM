@@ -1,7 +1,9 @@
 from Config import *
+
 '''
 Utils function used both by server storage and client storage
 '''
+
 
 # Function that return the list of bucket index along the path from leaf_id to root
 def generate_path(leaf_id):
