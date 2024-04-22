@@ -68,4 +68,3 @@ class Bucket:
             block_to_return[0].invalidate()
             return block_to_return[0]
 '''
-
