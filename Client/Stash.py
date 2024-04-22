@@ -40,3 +40,9 @@ class Stash:
     def remove(self, block):
         assert (isinstance(block, Block))
         self.stash.remove(block)
+
+
+s = Stash()
+print(s)
+s.add(Block(1, 1, 1))
+print(s)

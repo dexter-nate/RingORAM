@@ -185,7 +185,8 @@ class RingORAM:
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
-                block = self.stash.pop(0)
+                rand_pos = randint(0, len(self.stash)-1)
+                block = self.stash.pop(rand_pos)
                 rand_offset = choice(bucket.dummies_pos)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
@@ -195,8 +196,17 @@ class RingORAM:
             else:
                 break  # if stash is empty
 
-    def early_reshuffle(self, bucket_index):
-        return
+    def early_reshuffle(self, leaf_index):
+        path = generate_path(leaf_index)
+        for bucket_index in reversed(path):
+            bucket = self.buckets[bucket_index]
+            if bucket.count >= MAX_DUMMY_BLOCKS:
+                print(f"\nRESHUFFLE BUCKET {bucket_index}")
+                print(f"--> BEFORE: {bucket}")
+                self.read_bucket(bucket_index)
+                self.write_bucket(bucket_index)
+                bucket.count = 0
+                print(f"--> AFTER: {bucket}")
 
     def print_state(self):
         print("Position Map:", self.position_map)
@@ -221,14 +231,25 @@ class RingORAM:
 ring = RingORAM()
 
 """
+# TEST READ
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.access(0, 'R', new_data=None)
 ring.print_state()
 """
 
+""""
+# TEST READ & WRITE BUCKET
 ring.print_state()
 ring.read_bucket(2)
 ring.print_state()
 ring.write_bucket(2)
 ring.print_state()
+"""
+
+# TEST RESHUFFLE BUCKET 0
+ring.print_state()
+ring.access(0, 'R', new_data=None)
+ring.access(1, 'R', new_data=None)
+ring.access(2, 'R', new_data=None)
+ring.access(0, 'R', new_data=None)
