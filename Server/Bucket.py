@@ -1,4 +1,4 @@
-import Block
+from Block import *
 from random import choice
 from Config import BUCKET_SIZE
 

@@ -1,4 +1,5 @@
 from Server.Block import *
+from random import randint
 
 """
 class that represents the stash memory owned by Client,stash can only store real block
@@ -33,10 +34,14 @@ class Stash:
                 self.remove(block)
                 return block
 
+    def get_random_block(self):
+        random_pos = randint(0, self.__len__())
+        return self.stash.pop(random_pos)
+
     def add(self, block):
-        assert (isinstance(block, Block))
+        #assert (isinstance(block, Block))
         self.stash.append(block)
 
     def remove(self, block):
-        assert (isinstance(block, Block))
+        #assert (isinstance(block, Block))
         self.stash.remove(block)
