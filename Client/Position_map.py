@@ -1,5 +1,4 @@
 from Config import *
-from random import randint
 
 '''
 class that represents the position map stored by the client position map is a simple dictionary that map block_id 
