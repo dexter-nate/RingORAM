@@ -83,6 +83,7 @@ class RingORAM:
         # Push the real block into the oram tree
         self.init_buckets()
         self.round = 0
+        self.g = LEAVES_OFFSET
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
@@ -158,7 +159,19 @@ class RingORAM:
         return None  # it shouldn't happen
 
     def evict_path(self):
-        return
+        leaf_id = self.g
+        self.g = (self.g+1) % (LEAVES_NUMBER+1)
+        if self.g == 0:
+            self.g = LEAVES_OFFSET
+
+        path = generate_path(leaf_id)
+        print(f"\nLEAF ID: {leaf_id} -- G = {self.g} -- EVICT PATH: {list(reversed(path))} --> {path}")
+        for bucket_idx in reversed(path):
+            self.read_bucket(bucket_idx)
+        for bucket_idx in path:
+            self.write_bucket(bucket_idx)
+            bucket = self.buckets[bucket_idx]
+            bucket.count = 0
 
     def read_bucket(self, bucket_idx):
         z = 0
@@ -172,6 +185,7 @@ class RingORAM:
             block = bucket.blocks[offset_real_block]
             bucket.current_real_blocks -= 1
             self.stash.append(block)
+            bucket.blocks[offset_real_block] = RingORAM.Block(-1, 0, True, -1)  # substitute real with dummy
             print(f"READ REAL BLOCK {block} & INSERT IT INTO STASH")
 
         for j in range(z, MAX_REAL_BLOCKS):
@@ -209,7 +223,7 @@ class RingORAM:
                 print(f"--> AFTER: {bucket}")
 
     def print_state(self):
-        print("Position Map:", self.position_map)
+        print("\nPosition Map:", self.position_map)
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
             print("Bucket", i, ":")
@@ -225,7 +239,6 @@ class RingORAM:
             print("Stash:")
             for block in self.stash:
                 print("  ", block)
-        print("\n")
 
 
 ring = RingORAM()
@@ -247,9 +260,17 @@ ring.write_bucket(2)
 ring.print_state()
 """
 
+"""
 # TEST RESHUFFLE BUCKET 0
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.access(1, 'R', new_data=None)
 ring.access(2, 'R', new_data=None)
 ring.access(0, 'R', new_data=None)
+"""
+
+# TEST EVICT PATH
+ring.print_state()
+ring.evict_path()
+ring.evict_path()
+ring.print_state()
