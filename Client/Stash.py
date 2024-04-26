@@ -1,4 +1,3 @@
-from Server.Block import *
 from random import randint
 
 """
@@ -39,15 +38,9 @@ class Stash:
         return self.stash.pop(random_pos)
 
     def add(self, block):
-        #assert (isinstance(block, Block))
+        # assert (isinstance(block, Block))
         self.stash.append(block)
 
     def remove(self, block):
-        #assert (isinstance(block, Block))
+        # assert (isinstance(block, Block))
         self.stash.remove(block)
-
-
-s = Stash()
-print(s)
-s.add(Block(1, 1, 1))
-print(s)

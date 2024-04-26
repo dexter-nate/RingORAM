@@ -1,4 +1,4 @@
-from Block import *
+from Server.Block import *
 from random import choice
 from Config import BUCKET_SIZE
 
@@ -15,7 +15,7 @@ class Bucket:
     # count is the number of time the bucket is accessed to read dummy nor real block
 
     def __init__(self):
-        self.blocks = [Block(-1, 0, -1) for _ in range(BUCKET_SIZE)]
+        self.blocks = [Block(-1, 0) for _ in range(BUCKET_SIZE)]
         self.count = 0
         self.current_real_blocks = 0
         self.dummies_pos = list(range(BUCKET_SIZE))
@@ -49,6 +49,20 @@ class Bucket:
         self.real_pos[block.block_id] = rand_offset
         self.blocks[rand_offset] = block
         self.current_real_blocks += 1
+
+    """
+    method that reads only one block from bucket with given offset
+    if block isn't store in bucket , it returns a random dummy   
+    """
+
+    def get_block(self, offset):
+        block_of_interest = self.blocks[offset]
+        self.blocks[offset].invalidate()
+        self.count += 1
+        return block_of_interest
+
+    def insert_dummy(self, offset):
+        self.blocks[offset] = Block(-1, 0)
 
 
 '''
