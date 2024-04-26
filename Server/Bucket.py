@@ -43,6 +43,13 @@ class Bucket:
             self.dummies_pos.remove(offset_dummy_block)
             return offset_dummy_block
 
+    def insert_block(self, block):
+        rand_offset = choice(self.dummies_pos)
+        self.dummies_pos.remove(rand_offset)
+        self.real_pos[block.block_id] = rand_offset
+        self.blocks[rand_offset] = block
+        self.current_real_blocks += 1
+
 
 '''
     # function that read sequentially a random valid dummy ,starting from a random position

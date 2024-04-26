@@ -10,7 +10,7 @@ class Block:
     main constructor ,block_id refers to block identifier between 0 and REAL_BLOCK_NUMBER and
     validity (true or false) refers about a block that has been read,true if not
     """
-
+    #MAYBE POSIBLE REMOVE PATH
     def __init__(self, block_id, data_to_store, path):
         #  assert (len(data_to_store) <= BLOCK_DATA_LENGTH)
         self.data = data_to_store

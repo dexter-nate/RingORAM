@@ -13,4 +13,3 @@ def generate_path(leaf_id):
         path.append(leaf_id)
     return path
 
-
