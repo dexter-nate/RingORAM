@@ -272,4 +272,5 @@ ring.access(0, 'R', new_data=None)
 # TEST EVICT PATH
 ring.print_state()
 ring.evict_path()
+ring.evict_path()
 ring.print_state()
