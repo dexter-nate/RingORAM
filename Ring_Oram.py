@@ -10,6 +10,17 @@ def generate_path(leaf_id):
     return path
 
 
+def generate_evict_list(leaf_lb, leaf_ub):
+    tmp = list(range(leaf_lb, leaf_ub))
+    midpoint = len(tmp) // 2
+    first_half, second_half = tmp[:midpoint], tmp[midpoint:]
+    evict_list = []
+    for leaf1, leaf2 in zip(first_half, second_half):
+        evict_list.append(leaf1)
+        evict_list.append(leaf2)
+    return evict_list
+
+
 class RingORAM:
     class Bucket:
         def __init__(self):
@@ -83,7 +94,9 @@ class RingORAM:
         # Push the real block into the oram tree
         self.init_buckets()
         self.round = 0
-        self.g = LEAVES_OFFSET
+        self.index_evict_list = -1
+        self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
+        print(self.evict_list)
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
@@ -159,13 +172,11 @@ class RingORAM:
         return None  # it shouldn't happen
 
     def evict_path(self):
-        leaf_id = self.g
-        self.g = (self.g+1) % (LEAVES_NUMBER+1)
-        if self.g == 0:
-            self.g = LEAVES_OFFSET
+        self.index_evict_list = self.index_evict_list + 1 % len(self.evict_list)
+        leaf_id = self.evict_list[self.index_evict_list]
 
         path = generate_path(leaf_id)
-        print(f"\nLEAF ID: {leaf_id} -- G = {leaf_id} --> NEXT(G): {self.g} -- EVICT PATH: {list(reversed(path))} --> {path}")
+        print(f"\nLEAF ID: {leaf_id} -- G = {leaf_id} -- EVICT PATH: {list(reversed(path))} --> {path}")
         for bucket_idx in reversed(path):
             self.read_bucket(bucket_idx)
         for bucket_idx in path:
