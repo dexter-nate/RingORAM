@@ -62,15 +62,15 @@ class RingORAM:
             return f"Idx: {self.idx}, Data: {self.data}, Valid: {self.valid}, Path: {self.path}"
 
     def __init__(self):
-        print(f'REAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
-        print(f'      SLOTS NUM:{SLOTS_NUMBER}')
-        print(f'    TREE HEIGHT:{TREE_HEIGHT}')
-        print(f'    BUCKETS NUM:{BUCKETS_NUMBER}')
-        print(f'    BUCKET SIZE:{BUCKET_SIZE}')
-        print(f'  MAX RB BUCKET:{MAX_REAL_BLOCKS}')
-        print(f'  MAX DB BUCKET:{MAX_DUMMY_BLOCKS}')
-        print(f'     LEAVES NUM:{LEAVES_NUMBER}')
-        print(f'      LB LEAVES:{LEAVES_OFFSET}')
+        print(f'   REAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
+        print(f'         SLOTS NUM:{SLOTS_NUMBER}')
+        print(f'       TREE HEIGHT:{TREE_HEIGHT}')
+        print(f'       BUCKETS NUM:{BUCKETS_NUMBER}')
+        print(f'       BUCKET SIZE:{BUCKET_SIZE}')
+        print(f'     MAX RB BUCKET:{MAX_REAL_BLOCKS}')
+        print(f'RESERVED DB BUCKET:{MAX_DUMMY_BLOCKS}')
+        print(f'        LEAVES NUM:{LEAVES_NUMBER}')
+        print(f'         LB LEAVES:{LEAVES_OFFSET}')
         self.stash = []
         self.position_map = {}
 
@@ -165,7 +165,7 @@ class RingORAM:
             self.g = LEAVES_OFFSET
 
         path = generate_path(leaf_id)
-        print(f"\nLEAF ID: {leaf_id} -- G = {self.g} -- EVICT PATH: {list(reversed(path))} --> {path}")
+        print(f"\nLEAF ID: {leaf_id} -- G = {leaf_id} --> NEXT(G): {self.g} -- EVICT PATH: {list(reversed(path))} --> {path}")
         for bucket_idx in reversed(path):
             self.read_bucket(bucket_idx)
         for bucket_idx in path:
