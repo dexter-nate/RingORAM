@@ -16,4 +16,6 @@ with open('randomness.bin', 'rb') as file:
         byte_to_read = byte_window['end'] - byte_window['start']
         random_leaf = bin(int.from_bytes(file.read(byte_to_read), byteorder='big'))[2:].zfill(8 * byte_to_read)
         print(random_leaf)
+        res = LEAVES_OFFSET + int(random_leaf[:required_bits], 2)
+        assert LEAVES_OFFSET <= res < (LEAVES_OFFSET + LEAVES_NUMBER)
         return LEAVES_OFFSET + int(random_leaf[:required_bits], 2)
