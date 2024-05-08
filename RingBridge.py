@@ -1,5 +1,5 @@
-from Client.Client_storage import ClientStorage
-from Server.Server_storage import ServerStorage
+from Client.ClientStorage import ClientStorage
+from Server.ServerStorage import ServerStorage
 from random import randint, choice
 from Utils import *
 

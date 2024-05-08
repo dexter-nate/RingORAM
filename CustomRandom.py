@@ -1,11 +1,11 @@
+from Config import *
 import math
 
-from Config import *
 
-
-with open('20231117_072748_46851.bin', 'rb') as file:
+with open('randomness.bin', 'rb') as file:
 
     byte_window = {'start': 0, 'end': 0}
+
     def get_random_leaf():
         required_bits = math.ceil(math.log2(LEAVES_NUMBER))
         new_end = math.ceil(math.log2(LEAVES_NUMBER)/8)
@@ -14,6 +14,6 @@ with open('20231117_072748_46851.bin', 'rb') as file:
         print(byte_window)
         file.seek(byte_window['start'])
         byte_to_read = byte_window['end'] - byte_window['start']
-        random_leaf = bin(int.from_bytes(file.read(byte_to_read)))[2:].zfill(8*byte_to_read)
+        random_leaf = bin(int.from_bytes(file.read(byte_to_read), byteorder='big'))[2:].zfill(8 * byte_to_read)
         print(random_leaf)
-        return LEAVES_OFFSET+ int(random_leaf[:required_bits],2)
+        return LEAVES_OFFSET + int(random_leaf[:required_bits], 2)

@@ -96,7 +96,7 @@ class RingORAM:
         self.round = 0
         self.index_evict_list = -1
         self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
-        print(self.evict_list)
+        print("EVICT LIST:", self.evict_list)
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
