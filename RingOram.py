@@ -154,9 +154,9 @@ class RingORAM:
             bucket = self.buckets[bucket_idx]
             block_offset = bucket.get_block_offset(block_idx)
             block = bucket.blocks[block_offset]
-            block.invalidate()
             if block.idx != -1:
                 res = block
+            block.invalidate()
             bucket.count += 1
         if res is not None:
             return res
