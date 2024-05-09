@@ -49,7 +49,8 @@ class ServerStorage:
             bucket = self.oram_tree[bucket_index]
             block_offset = bucket.get_block_offset(block_id)
             block = bucket.get_block(block_offset)
-            if block.block_id > 0:
+            # TODO fix read_path method if necessary
+            if block.block_id > 0 and block.validity:
                 return block
             else:
                 return None  # block is is stash ,client will read itself

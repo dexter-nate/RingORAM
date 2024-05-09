@@ -2,6 +2,7 @@ from Client.ClientStorage import ClientStorage
 from Server.ServerStorage import ServerStorage
 from random import randint, choice
 from Utils import *
+from CustomRandom import *
 
 """
 class that declare the interaction between CLient/Server storage and implements the access method   
@@ -15,6 +16,7 @@ class RingBridge:
         self.client_storage = ClientStorage()
         self.server_storage = ServerStorage()
         self.set_initial_state()
+        self.randomness = CustomRandom()
 
     """
     method that setup the initial state of both ORAM Tree and Client position map
