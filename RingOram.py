@@ -1,5 +1,6 @@
 from Config import *
 from random import randint, choice
+from CustomRandom import *
 
 
 def generate_path(leaf_id):
@@ -48,7 +49,8 @@ class RingORAM:
 
         def __str__(self):
             block_str = "\n".join(str(block) for block in self.blocks)
-            return f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}"
+            return (f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, "
+                    f"Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}")
 
     class Block:
         def __init__(self, idx, data, valid, path):
@@ -100,12 +102,13 @@ class RingORAM:
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
-            rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+            rand_path = get_random_leaf()
             self.position_map[i] = rand_path
 
     '''
     to implement in RingOram bridge between ServerStorage and ClientStorage
     '''
+
     def init_buckets(self):
         for block_idx, rand_path in self.position_map.items():
             leaf_id = rand_path
@@ -210,7 +213,7 @@ class RingORAM:
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
-                rand_pos = randint(0, len(self.stash)-1)
+                rand_pos = randint(0, len(self.stash) - 1)
                 block = self.stash.pop(rand_pos)
                 rand_offset = choice(bucket.dummies_pos)
                 bucket.dummies_pos.remove(rand_offset)
