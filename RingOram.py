@@ -1,5 +1,7 @@
 from Config import *
-from random import randint, choice
+from CustomRandom import *
+
+randomness = CustomRandom()
 
 
 def generate_path(leaf_id):
@@ -35,7 +37,8 @@ class RingORAM:
                 offset_real_block = self.real_pos.pop(block_idx)
                 return offset_real_block
             else:
-                offset_dummy_block = choice(self.dummies_pos)
+                # TODO sub choice with our fantastic and high entropy random
+                offset_dummy_block = randomness.get_random_element(self.dummies_pos)
                 self.dummies_pos.remove(offset_dummy_block)
                 return offset_dummy_block
 
@@ -100,12 +103,13 @@ class RingORAM:
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
-            rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+            rand_path = randomness.get_random_leaf()
             self.position_map[i] = rand_path
 
     '''
     to implement in RingOram bridge between ServerStorage and ClientStorage
     '''
+
     def init_buckets(self):
         for block_idx, rand_path in self.position_map.items():
             leaf_id = rand_path
@@ -114,7 +118,8 @@ class RingORAM:
             for bucket_idx in path:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
-                    rand_offset = choice(bucket.dummies_pos)
+                    # TODO test out super and high entropy random
+                    rand_offset = randomness.get_random_element(bucket.dummies_pos)
                     bucket.dummies_pos.remove(rand_offset)
                     bucket.real_pos[block_idx] = rand_offset
                     bucket.blocks[rand_offset] = block
@@ -123,7 +128,7 @@ class RingORAM:
 
     def access(self, block_idx, operation, new_data):
         print(f"TRY ACCESS BLOCK {block_idx} - OPERATION {operation} -- NEW_DATA = {new_data} ↧")
-        new_rand_path = randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1)
+        new_rand_path = randomness.get_random_leaf()
         current_rand_path = self.position_map[block_idx]
         self.position_map[block_idx] = new_rand_path
 
@@ -210,9 +215,10 @@ class RingORAM:
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
-                rand_pos = randint(0, len(self.stash)-1)
+                rand_pos = randomness.get_random_index(self.stash)
                 block = self.stash.pop(rand_pos)
-                rand_offset = choice(bucket.dummies_pos)
+                # TODO to test our super and high entropy random
+                rand_offset = randomness.get_random_element(bucket.dummies_pos)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
                 bucket.blocks[rand_offset] = block
@@ -254,14 +260,12 @@ class RingORAM:
 
 ring = RingORAM()
 
-
 # TEST READ
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()
-
 
 """"
 # TEST READ & WRITE BUCKET
