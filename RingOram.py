@@ -262,13 +262,13 @@ ring = RingORAM()
 
 # TEST READ
 ring.print_state()
-ring.access(0, 'R', new_data=None)
+ring.access(1, 'R', new_data=None)
 ring.print_state()
-ring.access(0, 'R', new_data=None)
+ring.access(1, 'R', new_data=None)
 ring.print_state()
 
 """"
-# TEST READ & WRITE BUCKET
+# TEST READ & WRITE BUCKET 2
 ring.print_state()
 ring.read_bucket(2)
 ring.print_state()
@@ -284,6 +284,7 @@ ring.access(1, 'R', new_data=None)
 ring.access(2, 'R', new_data=None)
 ring.access(0, 'R', new_data=None)
 """
+
 """
 # TEST EVICT PATH
 ring.print_state()
