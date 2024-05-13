@@ -46,7 +46,6 @@ class ServerStorage:
     def read_path(self, node, block_id):
         path = generate_path(node)
         res = None
-        bucket_of_residence = -1
 
         for bucket_index in path:
             bucket = self.oram_tree[bucket_index]
@@ -54,11 +53,15 @@ class ServerStorage:
             block_offset = bucket.get_block_offset(block_id, dummy_offset)
             block = bucket.get_block(block_offset)
             # print(f'[SERVER INFO] block read from bucket {bucket_index}: {block}')
-            if block.block_id >= 0:
-                res = block
-                bucket_of_residence = bucket_index
 
-        return res, bucket_of_residence
+            if block.block_id >= 0: # block of interest is found
+                res = block
+
+            # updating bucket param in get_block method
+            # block.invalidate()
+            # bucket.count += 1
+
+        return res
 
     @staticmethod
     def get_real_indexes(bucket):
@@ -74,7 +77,7 @@ class ServerStorage:
         bucket = self.oram_tree[bucket_index]
         bucket.dummies_pos.remove(offset)
         bucket.real_pos[block.block_id] = offset
-        bucket[offset] = block
+        bucket.blocks[offset] = block
         bucket.current_real_blocks += 1
 
     def evict_increment(self):

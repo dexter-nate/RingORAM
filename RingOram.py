@@ -180,6 +180,7 @@ class RingORAM:
             block = bucket.blocks[block_offset]
             if block.idx != -1:
                 enc_data = encrypt(0)
+                # TODO after read real block sub with a dummy ??
                 bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, True, -1)
                 res = block
             block.invalidate()
@@ -283,15 +284,23 @@ class RingORAM:
 
 ring = RingORAM()
 
+ring.print_state()
+ring.access(0,'R',None)
+ring.print_state()
+ring.access(0,'W',1234)     # try to insert a str cause exception
+ring.print_state()
+"""
 # TEST ALL
 ring.print_state()
 read_num = 3
 for _ in range(read_num):
     ring.access(1, 'R', None)
     ring.print_state()
+"""
 
-""""
 # TEST READ BLOCK 0
+"""
+# TEST READ
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()

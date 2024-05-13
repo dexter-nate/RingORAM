@@ -13,7 +13,7 @@ class ClientStorage:
 
     def __str__(self):
         return (f'[CLIENT INFO ]\tposition map: {self.position_map} \n\t'
-                f'stash : {self.stash}')
+                f'{self.stash}')
 
     """
     method used to start the oram protocol, sent to server
@@ -43,4 +43,4 @@ class ClientStorage:
 
     def get_random_block_from_stash(self):
         random_index = self.randomness.get_random(self.stash.stash)
-        return self.stash.fetch_block_by_index(random_index)
+        return self.stash.get_block_by_index(random_index)

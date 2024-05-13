@@ -14,8 +14,8 @@ class Stash:
         if len(self.stash) == 0:
             return f"[STASH INFO]\tstash is empty"
         else:
-            block_str = "\n".join(str(block) for block in self.stash)
-            return f"[STASH INFO]\n\t\t\t{block_str}"
+            block_str = "\n".join('\t'+str(block) for block in self.stash)
+            return f"[STASH INFO]\n{block_str}"
 
     def __len__(self):
         return len(self.stash)
@@ -41,7 +41,7 @@ class Stash:
         # assert (isinstance(block, Block))
         self.stash.remove(block)
 
-    def fetch_block_by_index(self,index):
+    def get_block_by_index(self,index):
         return self.stash.pop(index)
 
     '''
