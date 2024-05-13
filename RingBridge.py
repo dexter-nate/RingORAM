@@ -144,5 +144,5 @@ class RingBridge:
 
 r = RingBridge()
 r.set_initial_state()
-
+r.access('R', 0, None)
 

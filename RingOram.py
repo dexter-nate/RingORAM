@@ -37,7 +37,7 @@ class RingORAM:
                 offset_real_block = self.real_pos.pop(block_idx)
                 return offset_real_block
             else:
-                offset_dummy_block = randomness.get_random_element(self.dummies_pos)
+                offset_dummy_block = randomness.get_random_index(self.dummies_pos, element=True)
                 self.dummies_pos.remove(offset_dummy_block)
                 return offset_dummy_block
 
@@ -118,7 +118,7 @@ class RingORAM:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
                     # TODO test out super and high entropy random
-                    rand_offset = randomness.get_random_element(bucket.dummies_pos)
+                    rand_offset = randomness.get_random_index(bucket.dummies_pos, element=True)
                     bucket.dummies_pos.remove(rand_offset)
                     bucket.real_pos[block_idx] = rand_offset
                     bucket.blocks[rand_offset] = block
@@ -216,7 +216,7 @@ class RingORAM:
             if self.stash:
                 rand_pos = randomness.get_random_index(self.stash)
                 block = self.stash.pop(rand_pos)
-                rand_offset = randomness.get_random_element(bucket.dummies_pos)
+                rand_offset = randomness.get_random_index(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
                 bucket.blocks[rand_offset] = block
@@ -256,8 +256,8 @@ class RingORAM:
                 print("  ", block)
 
 
-""""
 ring = RingORAM()
+
 
 # TEST READ
 ring.print_state()
@@ -267,6 +267,7 @@ ring.access(0, 'R', new_data=None)
 ring.print_state()
 
 
+""""
 # TEST READ & WRITE BUCKET
 ring.print_state()
 ring.read_bucket(2)
@@ -283,6 +284,7 @@ ring.access(1, 'R', new_data=None)
 ring.access(2, 'R', new_data=None)
 ring.access(0, 'R', new_data=None)
 """
+
 """
 # TEST EVICT PATH
 ring.print_state()
