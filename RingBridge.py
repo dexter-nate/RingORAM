@@ -98,7 +98,7 @@ class RingBridge:
         for block_id in real_block_indexes:
             z += 1
             # this function can be wrapped in server storage
-            dummy_offset = self.randomness.get_random_index(bucket.dummies_pos,element=True)
+            dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
             real_block_offset = bucket.get_block_offset(block_id,dummy_offset)
             block = bucket.get_block(real_block_offset)
             # update the read block with a dummy
@@ -107,7 +107,7 @@ class RingBridge:
             print(f'[ORAM INFO]\tREAD REAL BLOCK {block} & INSERT IT INTO STASH')
 
         for j in range(z, MAX_REAL_BLOCKS):
-            dummy_offset = self.randomness.get_random_index(bucket.dummies_pos,element=True)
+            dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
             dummy_block_offset = bucket.get_block_offset(j,dummy_offset)
             block = bucket.blocks[dummy_block_offset]
             print(f'[ORAM INFO]\tREAD DUMMY BLOCK {block}')
@@ -121,7 +121,7 @@ class RingBridge:
             if self.client_storage.stash:
                 block = self.client_storage.get_random_block_from_stash()
                 dummies = self.server_storage.get_dummy_indexes(bucket_index)
-                random_offset = self.randomness.get_random_index(dummies, element=True)
+                random_offset = self.randomness.get_random(dummies, element=True)
                 self.server_storage.substitute_dummy(bucket_index, random_offset, block)
                 print(f'[ORAM INFO]\tsaved from stash block n {block.block_id}'
                       f'to bucket {bucket_index} in position {random_offset}')

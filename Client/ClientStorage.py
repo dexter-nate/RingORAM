@@ -2,8 +2,10 @@
 from Client.Stash import *
 from CustomRandom import *
 
+
 class ClientStorage:
-    def __init__(self,randomness):
+
+    def __init__(self, randomness):
         # self.position_map = PositionMap()
         self.position_map = {}
         self.stash = Stash()
@@ -14,7 +16,7 @@ class ClientStorage:
                 f'stash : {self.stash}')
 
     """
-    method used to start the oram protocolo ,sent to server
+    method used to start the oram protocol, sent to server
     """
 
     def client_hello(self):
@@ -40,5 +42,5 @@ class ClientStorage:
         self.stash.add(block)
 
     def get_random_block_from_stash(self):
-        random_index = self.randomness.get_random_index(self.stash.stash)
+        random_index = self.randomness.get_random(self.stash.stash)
         return self.stash.fetch_block_by_index(random_index)

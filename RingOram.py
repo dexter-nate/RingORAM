@@ -1,7 +1,26 @@
 from Config import *
 from CustomRandom import *
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
+from Crypto.Util.number import long_to_bytes, bytes_to_long
+import os
 
 randomness = CustomRandom()
+
+BLOCK_SIZE = 16
+KEY = os.urandom(16)
+IV = os.urandom(16)
+
+
+def encrypt(plaintext):
+    plaintext = long_to_bytes(plaintext)
+    cipher = AES.new(KEY, AES.MODE_CBC, iv=IV)
+    return cipher.encrypt(pad(plaintext, BLOCK_SIZE))
+
+
+def decrypt(ciphertext):
+    cipher = AES.new(KEY, AES.MODE_CBC, iv=IV)
+    return bytes_to_long(unpad(cipher.decrypt(ciphertext), BLOCK_SIZE))
 
 
 def generate_path(leaf_id):
@@ -24,20 +43,22 @@ def generate_evict_list(leaf_lb, leaf_ub):
 
 
 class RingORAM:
+
     class Bucket:
         def __init__(self):
             self.count = 0
             self.current_real_blocks = 0
             self.dummies_pos = list(range(BUCKET_SIZE))
             self.real_pos = {}
-            self.blocks = [RingORAM.Block(-1, 0, True, -1) for _ in range(BUCKET_SIZE)]
+            enc_data = encrypt(0)
+            self.blocks = [RingORAM.Block(-1, enc_data, True, -1) for _ in range(BUCKET_SIZE)]
 
         def get_block_offset(self, block_idx):
             if block_idx in self.real_pos.keys():
                 offset_real_block = self.real_pos.pop(block_idx)
                 return offset_real_block
             else:
-                offset_dummy_block = randomness.get_random_index(self.dummies_pos, element=True)
+                offset_dummy_block = randomness.get_random(self.dummies_pos, element=True)
                 self.dummies_pos.remove(offset_dummy_block)
                 return offset_dummy_block
 
@@ -105,20 +126,17 @@ class RingORAM:
             rand_path = randomness.get_random_leaf()
             self.position_map[i] = rand_path
 
-    '''
-    to implement in RingOram bridge between ServerStorage and ClientStorage
-    '''
-
     def init_buckets(self):
         for block_idx, rand_path in self.position_map.items():
             leaf_id = rand_path
             path = generate_path(leaf_id)
             block = RingORAM.Block(block_idx, block_idx, True, rand_path)
+            enc_data = encrypt(block.data)
+            block.set_data(enc_data)
             for bucket_idx in path:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
-                    # TODO test out super and high entropy random
-                    rand_offset = randomness.get_random_index(bucket.dummies_pos, element=True)
+                    rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
                     bucket.dummies_pos.remove(rand_offset)
                     bucket.real_pos[block_idx] = rand_offset
                     bucket.blocks[rand_offset] = block
@@ -137,10 +155,12 @@ class RingORAM:
             block = self.search_in_stash(block_idx)
 
         if operation == 'R':
-            print(f"Send Data Block {block.data} to Client")
+            dec_data = decrypt(block.data)
+            print(f"Send Data Block {dec_data} to Client")
         # Write
         else:
-            block.set_data(new_data)
+            new_enc_data = encrypt(new_data)
+            block.set_data(new_enc_data)
 
         stash_block = RingORAM.Block(block_idx, block.data, True, new_rand_path)
         self.stash.append(stash_block)
@@ -214,9 +234,14 @@ class RingORAM:
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
-                rand_pos = randomness.get_random_index(self.stash)
+                rand_pos = randomness.get_random(self.stash)
                 block = self.stash.pop(rand_pos)
-                rand_offset = randomness.get_random_index(bucket.dummies_pos, element=True)
+                if block.idx in bucket.blocks:
+                    enc_data = encrypt(0)
+                    new_block = RingORAM.Block(-1, enc_data, True, -1)
+
+                self.position_map[block.idx] = bucket_idx
+                rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
                 bucket.blocks[rand_offset] = block
@@ -258,17 +283,24 @@ class RingORAM:
 
 ring = RingORAM()
 
-
-# TEST READ
+# TEST ALL
 ring.print_state()
-ring.access(0, 'R', new_data=None)
-ring.print_state()
-ring.access(0, 'R', new_data=None)
-ring.print_state()
-
+read_num = 4
+for _ in range(read_num):
+    ring.access(1, 'R', None)
+    ring.print_state()
 
 """"
-# TEST READ & WRITE BUCKET
+# TEST READ BLOCK 0
+ring.print_state()
+ring.access(0, 'R', new_data=None)
+ring.print_state()
+ring.access(0, 'R', new_data=None)
+ring.print_state()
+"""
+
+""""
+# TEST READ & WRITE BUCKET 2
 ring.print_state()
 ring.read_bucket(2)
 ring.print_state()

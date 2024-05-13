@@ -3,13 +3,10 @@ from Server.Block import *
 from Utils import *
 from CustomRandom import *
 
-"""
-class that represents binary tree using indexes of buckets
-"""
-
 
 class ServerStorage:
-    def __init__(self,randomness):
+
+    def __init__(self, randomness):
         self.oram_tree = [Bucket() for _ in range(BUCKETS_NUMBER)]
         self.index_evict_list = -1
         self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
@@ -40,8 +37,8 @@ class ServerStorage:
     def insert_in_path(self, block, path):
         for node in path:
             if self.oram_tree[node].current_real_blocks < MAX_REAL_BLOCKS:
-                rand_offset = self.randomness.get_random_index(self.oram_tree[node].dummies_pos,element=True)
-                self.oram_tree[node].insert_block(block,rand_offset)
+                rand_offset = self.randomness.get_random(self.oram_tree[node].dummies_pos, element=True)
+                self.oram_tree[node].insert_block(block, rand_offset)
                 return node
 
         raise ValueError('ORAM TREE IS FULL')
@@ -53,16 +50,15 @@ class ServerStorage:
 
         for bucket_index in path:
             bucket = self.oram_tree[bucket_index]
-            dummy_offset = self.randomness.get_random_index(bucket.dummies_pos,element=True)
-            block_offset = bucket.get_block_offset(block_id,dummy_offset)
+            dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
+            block_offset = bucket.get_block_offset(block_id, dummy_offset)
             block = bucket.get_block(block_offset)
             # print(f'[SERVER INFO] block read from bucket {bucket_index}: {block}')
             if block.block_id >= 0:
                 res = block
                 bucket_of_residence = bucket_index
 
-        return res,bucket_of_residence
-
+        return res, bucket_of_residence
 
     @staticmethod
     def get_real_indexes(bucket):
@@ -84,10 +80,10 @@ class ServerStorage:
     def evict_increment(self):
         self.index_evict_list = self.index_evict_list + 1 % len(self.evict_list)
 
-    def update_block(self,block,bucket_id):
+    def update_block(self, block, bucket_id):
         # assert(isinstance(block,Block))
         self.oram_tree[bucket_id].overwrite_block(block)
-        print(f'[SERVER INFO] block {block.block_id} succesfully write')
+        print(f'[SERVER INFO] block {block.block_id} successfully write')
 
-    def reset_count(self,bucket_id):
+    def reset_count(self, bucket_id):
         self.oram_tree[bucket_id].count = 0
