@@ -1,12 +1,13 @@
 # from Position_map import *
 from Client.Stash import *
-
+from CustomRandom import *
 
 class ClientStorage:
-    def __init__(self):
+    def __init__(self,randomness):
         # self.position_map = PositionMap()
         self.position_map = {}
         self.stash = Stash()
+        self.randomness = randomness
 
     def __str__(self):
         return (f'[CLIENT INFO ]\tposition map: {self.position_map} \n\t'
@@ -39,4 +40,5 @@ class ClientStorage:
         self.stash.add(block)
 
     def get_random_block_from_stash(self):
-        return self.stash.get_random_block()
+        random_index = self.randomness.get_random_index(self.stash.stash)
+        return self.stash.fetch_block_by_index(random_index)

@@ -13,3 +13,13 @@ def generate_path(leaf_id):
         path.append(leaf_id)
     return path
 
+
+def generate_evict_list(leaf_lb, leaf_ub):
+    tmp = list(range(leaf_lb, leaf_ub))
+    midpoint = len(tmp) // 2
+    first_half, second_half = tmp[:midpoint], tmp[midpoint:]
+    evict_list = []
+    for leaf1, leaf2 in zip(first_half, second_half):
+        evict_list.append(leaf1)
+        evict_list.append(leaf2)
+    return evict_list

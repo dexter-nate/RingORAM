@@ -33,10 +33,6 @@ class Stash:
                 self.remove(block)
                 return block
 
-    def get_random_block(self):
-        random_pos = randint(0, self.__len__())
-        return self.stash.pop(random_pos)
-
     def add(self, block):
         # assert (isinstance(block, Block))
         self.stash.append(block)
@@ -44,3 +40,12 @@ class Stash:
     def remove(self, block):
         # assert (isinstance(block, Block))
         self.stash.remove(block)
+
+    def fetch_block_by_index(self,index):
+        return self.stash.pop(index)
+
+    '''
+    def get_random_block(self):
+        random_pos = randint(0, self.__len__())
+        return self.stash.pop(random_pos)
+    '''

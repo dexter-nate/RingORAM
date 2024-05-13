@@ -1,7 +1,7 @@
 from Server.Bucket import *
 from Server.Block import *
 from Utils import *
-from random import randint
+from CustomRandom import *
 
 """
 class that represents binary tree using indexes of buckets
@@ -9,8 +9,11 @@ class that represents binary tree using indexes of buckets
 
 
 class ServerStorage:
-    def __init__(self):
+    def __init__(self,randomness):
         self.oram_tree = [Bucket() for _ in range(BUCKETS_NUMBER)]
+        self.index_evict_list = -1
+        self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
+        self.randomness = randomness
 
     def __str__(self):
         # bucket_str = '\n'.join(str(bucket) for bucket in self.oram_tree)
@@ -27,10 +30,9 @@ class ServerStorage:
         # return values for client position map
 
     def init_tree(self):
-
         client_state = []
         for block_id in range(REAL_BLOCKS_NUMBER):
-            path = generate_path(randint(LEAVES_OFFSET, BUCKETS_NUMBER - 1))
+            path = generate_path(self.randomness.get_random_leaf())
             block_to_insert = Block(block_id, f'{block_id}-th real block')
             client_state.append(self.insert_in_path(block_to_insert, path))
         return client_state
@@ -38,29 +40,36 @@ class ServerStorage:
     def insert_in_path(self, block, path):
         for node in path:
             if self.oram_tree[node].current_real_blocks < MAX_REAL_BLOCKS:
-                self.oram_tree[node].insert_block(block)
+                rand_offset = self.randomness.get_random_index(self.oram_tree[node].dummies_pos,element=True)
+                self.oram_tree[node].insert_block(block,rand_offset)
                 return node
 
         raise ValueError('ORAM TREE IS FULL')
 
     def read_path(self, node, block_id):
         path = generate_path(node)
+        res = None
+        bucket_of_residence = -1
+
         for bucket_index in path:
             bucket = self.oram_tree[bucket_index]
-            block_offset = bucket.get_block_offset(block_id)
+            dummy_offset = self.randomness.get_random_index(bucket.dummies_pos,element=True)
+            block_offset = bucket.get_block_offset(block_id,dummy_offset)
             block = bucket.get_block(block_offset)
-            # TODO fix read_path method if necessary
-            if block.block_id > 0 and block.validity:
-                return block
-            else:
-                return None  # block is is stash ,client will read itself
+            # print(f'[SERVER INFO] block read from bucket {bucket_index}: {block}')
+            if block.block_id >= 0:
+                res = block
+                bucket_of_residence = bucket_index
+
+        return res,bucket_of_residence
+
 
     @staticmethod
     def get_real_indexes(bucket):
         return list(bucket.real_pos.keys())
 
-    def get_dummy_indexes(self, bucker_index):
-        return self.oram_tree[bucker_index].dummies_pos
+    def get_dummy_indexes(self, bucket_index):
+        return self.oram_tree[bucket_index].dummies_pos
 
     def update_bucket_with_dummy(self, bucket_id, offset):
         self.oram_tree[bucket_id].insert_dummy(offset)
@@ -71,3 +80,14 @@ class ServerStorage:
         bucket.real_pos[block.block_id] = offset
         bucket[offset] = block
         bucket.current_real_blocks += 1
+
+    def evict_increment(self):
+        self.index_evict_list = self.index_evict_list + 1 % len(self.evict_list)
+
+    def update_block(self,block,bucket_id):
+        # assert(isinstance(block,Block))
+        self.oram_tree[bucket_id].overwrite_block(block)
+        print(f'[SERVER INFO] block {block.block_id} succesfully write')
+
+    def reset_count(self,bucket_id):
+        self.oram_tree[bucket_id].count = 0

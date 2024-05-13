@@ -1,5 +1,4 @@
 from Server.Block import *
-from random import choice
 from Config import BUCKET_SIZE
 
 '''
@@ -34,20 +33,19 @@ class Bucket:
     def reset_dummies_pos(self):
         self.dummies_pos = list(range(BUCKET_SIZE))
 
-    def get_block_offset(self, block_idx):
+    def get_block_offset(self, block_idx,dummy_offset):
         if block_idx in self.real_pos.keys():
             offset_real_block = self.real_pos.pop(block_idx)
             return offset_real_block
         else:
-            offset_dummy_block = choice(self.dummies_pos)
+            offset_dummy_block = dummy_offset
             self.dummies_pos.remove(offset_dummy_block)
             return offset_dummy_block
 
-    def insert_block(self, block):
-        rand_offset = choice(self.dummies_pos)
-        self.dummies_pos.remove(rand_offset)
-        self.real_pos[block.block_id] = rand_offset
-        self.blocks[rand_offset] = block
+    def insert_block(self, block,offset):
+        self.dummies_pos.remove(offset)
+        self.real_pos[block.block_id] = offset
+        self.blocks[offset] = block
         self.current_real_blocks += 1
 
     """
@@ -63,6 +61,14 @@ class Bucket:
 
     def insert_dummy(self, offset):
         self.blocks[offset] = Block(-1, 0)
+
+    def overwrite_block(self,block):
+        # assert(isinstance(block,Block))
+        for block_id_to_overwrite in self.real_pos.keys():
+            if block.block_id == block_id_to_overwrite:
+                self.blocks[self.real_pos[block_id_to_overwrite]] = block
+                break
+
 
 
 '''

@@ -37,7 +37,6 @@ class RingORAM:
                 offset_real_block = self.real_pos.pop(block_idx)
                 return offset_real_block
             else:
-                # TODO sub choice with our fantastic and high entropy random
                 offset_dummy_block = randomness.get_random_element(self.dummies_pos)
                 self.dummies_pos.remove(offset_dummy_block)
                 return offset_dummy_block
@@ -99,7 +98,7 @@ class RingORAM:
         self.round = 0
         self.index_evict_list = -1
         self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
-        print("EVICT LIST:", self.evict_list)
+        # print("EVICT LIST:", self.evict_list)
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
@@ -217,7 +216,6 @@ class RingORAM:
             if self.stash:
                 rand_pos = randomness.get_random_index(self.stash)
                 block = self.stash.pop(rand_pos)
-                # TODO to test our super and high entropy random
                 rand_offset = randomness.get_random_element(bucket.dummies_pos)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
@@ -258,6 +256,7 @@ class RingORAM:
                 print("  ", block)
 
 
+""""
 ring = RingORAM()
 
 # TEST READ
@@ -267,7 +266,7 @@ ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()
 
-""""
+
 # TEST READ & WRITE BUCKET
 ring.print_state()
 ring.read_bucket(2)
