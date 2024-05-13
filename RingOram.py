@@ -179,6 +179,8 @@ class RingORAM:
             block_offset = bucket.get_block_offset(block_idx)
             block = bucket.blocks[block_offset]
             if block.idx != -1:
+                enc_data = encrypt(0)
+                bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, True, -1)
                 res = block
             block.invalidate()
             bucket.count += 1
@@ -204,7 +206,7 @@ class RingORAM:
         for bucket_idx in reversed(path):
             self.read_bucket(bucket_idx)
         for bucket_idx in path:
-            self.write_bucket(bucket_idx)
+            self.write_bucket(bucket_idx, leaf_id)
             bucket = self.buckets[bucket_idx]
             bucket.count = 0
 
@@ -220,7 +222,8 @@ class RingORAM:
             block = bucket.blocks[offset_real_block]
             bucket.current_real_blocks -= 1
             self.stash.append(block)
-            bucket.blocks[offset_real_block] = RingORAM.Block(-1, 0, True, -1)  # substitute real with dummy
+            enc_data = encrypt(0)
+            bucket.blocks[offset_real_block] = RingORAM.Block(-1, enc_data, True, -1)  # substitute real with dummy
             print(f"READ REAL BLOCK {block} & INSERT IT INTO STASH")
 
         for j in range(z, MAX_REAL_BLOCKS):
@@ -228,7 +231,7 @@ class RingORAM:
             block = bucket.blocks[offset_dummy_block]
             print(f"READ DUMMY BLOCK {block}")
 
-    def write_bucket(self, bucket_idx):
+    def write_bucket(self, bucket_idx, current_path):
         bucket = self.buckets[bucket_idx]
         bucket.reset_dummies_pos()
         bucket.valid_all_block()
@@ -236,10 +239,7 @@ class RingORAM:
             if self.stash:
                 rand_pos = randomness.get_random(self.stash)
                 block = self.stash.pop(rand_pos)
-                if block.idx in bucket.blocks:
-                    enc_data = encrypt(0)
-                    new_block = RingORAM.Block(-1, enc_data, True, -1)
-
+                block.set_path(current_path)
                 self.position_map[block.idx] = bucket_idx
                 rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
@@ -285,7 +285,7 @@ ring = RingORAM()
 
 # TEST ALL
 ring.print_state()
-read_num = 4
+read_num = 3
 for _ in range(read_num):
     ring.access(1, 'R', None)
     ring.print_state()
