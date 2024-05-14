@@ -1,3 +1,5 @@
+import time
+
 from Config import *
 from CustomRandom import *
 from Crypto.Cipher import AES
@@ -199,7 +201,7 @@ class RingORAM:
         return None  # it shouldn't happen
 
     def evict_path(self):
-        self.index_evict_list = self.index_evict_list + 1 % len(self.evict_list)
+        self.index_evict_list = (self.index_evict_list + 1) % len(self.evict_list)
         leaf_id = self.evict_list[self.index_evict_list]
 
         path = generate_path(leaf_id)
@@ -241,7 +243,7 @@ class RingORAM:
                 rand_pos = randomness.get_random(self.stash)
                 block = self.stash.pop(rand_pos)
                 block.set_path(current_path)
-                self.position_map[block.idx] = bucket_idx
+                self.position_map[block.idx] = current_path
                 rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
@@ -285,22 +287,16 @@ class RingORAM:
 
 ring = RingORAM()
 
-
 # TEST ALL
 ring.print_state()
-for _ in range(63):
+for _ in range(3):
     ring.access(1, 'R', None)
-    print('A'*11111)
+    print('#' * 1000)
 
 ring.print_state()
-print(ring.position_map)
-for i in ring.position_map.values():
-    if i < 512:
-        print(i)
 
-# TEST READ BLOCK 0
 """
-# TEST READ
+# TEST READ BLOCK 0
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()
