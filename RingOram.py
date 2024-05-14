@@ -183,7 +183,7 @@ class RingORAM:
             if block.idx != -1:
                 enc_data = encrypt(0)
                 bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, False, -1)
-                bucket.current_real_blocks-=1
+                bucket.current_real_blocks -= 1
                 res = block
             block.invalidate()
             bucket.count += 1
@@ -270,7 +270,7 @@ class RingORAM:
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
             print("Bucket", i, ":")
-            print("  Current Real Blocks:",bucket.current_real_blocks)
+            print("  Current Real Blocks:", bucket.current_real_blocks)
             print("  Count:", bucket.count)
             print("  Real Positions:", bucket.real_pos)
             print("  Dummy Positions:", bucket.dummies_pos)
