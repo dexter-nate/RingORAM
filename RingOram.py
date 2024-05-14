@@ -180,8 +180,8 @@ class RingORAM:
             block = bucket.blocks[block_offset]
             if block.idx != -1:
                 enc_data = encrypt(0)
-                # TODO after read real block sub with a dummy ??
-                bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, True, -1)
+                bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, False, -1)
+                bucket.current_real_blocks-=1
                 res = block
             block.invalidate()
             bucket.count += 1
@@ -259,7 +259,7 @@ class RingORAM:
                 print(f"\nRESHUFFLE BUCKET {bucket_index}")
                 print(f"--> BEFORE: {bucket}")
                 self.read_bucket(bucket_index)
-                self.write_bucket(bucket_index)
+                self.write_bucket(bucket_index, leaf_index)
                 bucket.count = 0
                 print(f"--> AFTER: {bucket}")
 
@@ -268,6 +268,7 @@ class RingORAM:
         print("Buckets:")
         for i, bucket in enumerate(self.buckets):
             print("Bucket", i, ":")
+            print("  Current Real Blocks:",bucket.current_real_blocks)
             print("  Count:", bucket.count)
             print("  Real Positions:", bucket.real_pos)
             print("  Dummy Positions:", bucket.dummies_pos)
@@ -284,19 +285,18 @@ class RingORAM:
 
 ring = RingORAM()
 
-ring.print_state()
-ring.access(0,'R',None)
-ring.print_state()
-ring.access(0,'W',1234)     # try to insert a str cause exception
-ring.print_state()
-"""
+
 # TEST ALL
 ring.print_state()
-read_num = 3
-for _ in range(read_num):
+for _ in range(63):
     ring.access(1, 'R', None)
-    ring.print_state()
-"""
+    print('A'*11111)
+
+ring.print_state()
+print(ring.position_map)
+for i in ring.position_map.values():
+    if i < 512:
+        print(i)
 
 # TEST READ BLOCK 0
 """

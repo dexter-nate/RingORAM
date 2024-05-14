@@ -4,7 +4,7 @@ import math
 CHILD_FOR_BUCKET = 2
 
 # N - Size express as number of real block
-REAL_BLOCKS_NUMBER = 2**2-1
+REAL_BLOCKS_NUMBER = 2**10-1
 
 # Scalar to expand real_block with dummy block - Ideal implementation should go from 6n to 8n, real goes from 2n to 4n
 SC = 8
@@ -38,7 +38,7 @@ LEAVES_OFFSET = BUCKETS_NUMBER - LEAVES_NUMBER
 BLOCK_DATA_LENGTH = 8
 
 # Evict frequency
-EVICT_RATE = 5
+EVICT_RATE = 3
 
 # Stash capacity in number of block
 STASH_SIZE = MAX_DUMMY_BLOCKS * (TREE_HEIGHT + 1)

@@ -49,6 +49,7 @@ class ServerStorage:
 
         for bucket_index in path:
             bucket = self.oram_tree[bucket_index]
+
             dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
             block_offset = bucket.get_block_offset(block_id, dummy_offset)
             block = bucket.get_block(block_offset)
@@ -56,6 +57,8 @@ class ServerStorage:
 
             if block.block_id >= 0: # block of interest is found
                 res = block
+                bucket.blocks[block_offset] = Block(-1, '0', False)
+                bucket.current_real_blocks -= 1
 
             # updating bucket param in get_block method
             # block.invalidate()
@@ -71,7 +74,8 @@ class ServerStorage:
         return self.oram_tree[bucket_index].dummies_pos
 
     def update_bucket_with_dummy(self, bucket_id, offset):
-        self.oram_tree[bucket_id].insert_dummy(offset)
+        # self.oram_tree[bucket_id].insert_dummy(offset)
+        self.oram_tree[bucket_id].blocks[offset] = Block(-1, '0', False)
 
     def substitute_dummy(self, bucket_index, offset, block):
         bucket = self.oram_tree[bucket_index]

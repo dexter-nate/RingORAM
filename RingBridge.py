@@ -1,3 +1,5 @@
+import random
+
 from Client.ClientStorage import ClientStorage
 from Server.ServerStorage import ServerStorage, Block
 from Utils import *
@@ -43,7 +45,7 @@ class RingBridge:
         if op == 'W' and data is None:
             print(f'[ORAM ERROR] please supply data when write operation is supplied')
             exit(1)
-        elif op=='R' and data is not None:
+        elif op == 'R' and data is not None:
             print(f"[ORAM ERROR] can't supply data when read")
             exit(1)
 
@@ -52,6 +54,7 @@ class RingBridge:
         # fetch then substitute the path of block of interest with a random path
         real_node = self.client_storage.get_path(block_id)
         new_rand_path = self.randomness.get_random_leaf()
+
         self.client_storage.update_path(block_id, new_rand_path)
 
         # try to find along the real_node path block of interest otherwise return None,
@@ -86,11 +89,9 @@ class RingBridge:
             bucket = self.server_storage.get_bucket_by_index(bucket_index)
             if bucket.count >= MAX_DUMMY_BLOCKS:
                 print(f'[ORAM INFO]\tstarting early reshuffle in bucket {bucket_index}')
-                print(f'before {bucket}')
                 self.read_bucket(bucket_index)
                 self.write_bucket(bucket_index)
                 bucket.count = 0
-                print(f'after {bucket}')
 
     def read_bucket(self, bucket_id):
         z = 0
@@ -104,10 +105,14 @@ class RingBridge:
             dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
             real_block_offset = bucket.get_block_offset(block_id, dummy_offset)
             block = bucket.get_block(real_block_offset)
-            bucket.current_real_blocks -=1
-            # update the read block with a dummy
+
+            bucket.current_real_blocks -= 1
+
+            # update the read block with a dummy and insert into stash
             self.server_storage.update_bucket_with_dummy(bucket_id, real_block_offset)
+            block.validate()
             self.client_storage.update_stash(block)
+
             print(f'[ORAM INFO]\tREAD REAL BLOCK {block} & INSERT IT INTO STASH')
 
         for j in range(z, MAX_REAL_BLOCKS):
@@ -127,7 +132,7 @@ class RingBridge:
 
                 # get random block from stash and update client position map
                 block = self.client_storage.get_random_block_from_stash()
-                self.client_storage.update_path(block.block_id,bucket_index)
+                self.client_storage.update_path(block.block_id, bucket_index)
 
                 # then save to oram tree instead of random dummy
                 dummies = self.server_storage.get_dummy_indexes(bucket_index)
@@ -154,15 +159,36 @@ class RingBridge:
 
 r = RingBridge()
 r.set_initial_state()
-print(r.server_storage)
+
+for i in range(63):
+    l = random.randint(0, 1)
+    if l == 0:
+        r.access('R', i)
+    else:
+        k = random.randint(0, 1)
+        if k == 0:
+            r.access('W', i, 'vaffanculo caccia')
+        else :
+            r.access('W', i, 'vaffanculo trombetta')
+
+print('AAAAAAAAAAAA'*10000)
 print(r.client_storage)
+
+
 '''
-r.access('R',0)
+r.access('R', 0)
 print(r.server_storage)
 print(r.client_storage)
-r.access('W',0,'new_data')
+print('-'*2000)
+r.access('R', 0)
+print(r.server_storage)
+print(r.client_storage)
+print('-'*2000)
+r.access('R', 0)
+print(r.server_storage)
+print(r.client_storage)
+
 data in block 0 are not the same in stash & bucket
-'''
 r.access('R', 0)
 r.access('W',0,'new_data')
 r.access('R',2)
@@ -173,3 +199,4 @@ r.access('R',1)
 
 print(r.server_storage)
 print(r.client_storage)
+'''

@@ -21,9 +21,9 @@ class Bucket:
         self.real_pos = {}
 
     def __str__(self):
-        block_str = "\n".join(str(block) for block in self.blocks)
+        block_str = "\n".join('\t'+str(block) for block in self.blocks)
         return (f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}"
-                f", Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}")
+                f", Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}\n")
 
     # Function that validate all blocks (real and no) inside the bucket bucket_index,after the early reshuffle procedure
     def validate_all(self):
@@ -38,9 +38,8 @@ class Bucket:
             offset_real_block = self.real_pos.pop(block_idx)
             return offset_real_block
         else:
-            offset_dummy_block = dummy_offset
-            self.dummies_pos.remove(offset_dummy_block)
-            return offset_dummy_block
+            self.dummies_pos.remove(dummy_offset)
+            return dummy_offset
 
     def insert_block(self, block,offset):
         self.dummies_pos.remove(offset)

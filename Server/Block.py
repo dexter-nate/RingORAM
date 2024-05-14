@@ -10,11 +10,11 @@ class Block:
     validity (true or false) refers about a block that has been read,true if not
     """
     # MAYBE POSIBLE REMOVE PATH
-    def __init__(self, block_id, data_to_store):  # , path):
+    def __init__(self, block_id, data_to_store, validity = True):  # , path):
         # assert (len(data_to_store) <= BLOCK_DATA_LENGTH)
         self.data = data_to_store
         self.block_id = block_id
-        self.validity = True
+        self.validity = validity
         # self.path = path
 
     def __str__(self):
