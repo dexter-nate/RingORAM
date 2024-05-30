@@ -1,28 +1,10 @@
-import time
-
 from Config import *
 from CustomRandom import *
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 from Crypto.Util.number import long_to_bytes, bytes_to_long
-import os
 
 randomness = CustomRandom()
-
-BLOCK_SIZE = 16
-KEY = os.urandom(16)
-IV = os.urandom(16)
-
-
-def encrypt(plaintext):
-    plaintext = long_to_bytes(plaintext)
-    cipher = AES.new(KEY, AES.MODE_CBC, iv=IV)
-    return cipher.encrypt(pad(plaintext, BLOCK_SIZE))
-
-
-def decrypt(ciphertext):
-    cipher = AES.new(KEY, AES.MODE_CBC, iv=IV)
-    return bytes_to_long(unpad(cipher.decrypt(ciphertext), BLOCK_SIZE))
 
 
 def generate_path(leaf_id):
@@ -52,8 +34,7 @@ class RingORAM:
             self.current_real_blocks = 0
             self.dummies_pos = list(range(BUCKET_SIZE))
             self.real_pos = {}
-            enc_data = encrypt(0)
-            self.blocks = [RingORAM.Block(-1, enc_data, True, -1) for _ in range(BUCKET_SIZE)]
+            self.blocks = [RingORAM.Block(-1, 0, True, -1) for _ in range(BUCKET_SIZE)]
 
         def get_block_offset(self, block_idx):
             if block_idx in self.real_pos.keys():
@@ -133,8 +114,7 @@ class RingORAM:
             leaf_id = rand_path
             path = generate_path(leaf_id)
             block = RingORAM.Block(block_idx, block_idx, True, rand_path)
-            enc_data = encrypt(block.data)
-            block.set_data(enc_data)
+            block.set_data(block.data)
             for bucket_idx in path:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
@@ -146,23 +126,21 @@ class RingORAM:
                     break
 
     def access(self, block_idx, operation, new_data):
-        print(f"TRY ACCESS BLOCK {block_idx} - OPERATION {operation} -- NEW_DATA = {new_data} ↧")
         new_rand_path = randomness.get_random_leaf()
         current_rand_path = self.position_map[block_idx]
         self.position_map[block_idx] = new_rand_path
 
         block = self.read_path(current_rand_path, block_idx)
+        print(f"TRY ACCESS BLOCK {block_idx} - OPERATION {operation} -- NEW_DATA = {new_data} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} ↧")
 
         if block.idx == -1:
             block = self.search_in_stash(block_idx)
 
         if operation == 'R':
-            dec_data = decrypt(block.data)
-            print(f"Send Data Block {dec_data} to Client")
+            print(f"Send Data Block {block.data} to Client")
         # Write
         else:
-            new_enc_data = encrypt(new_data)
-            block.set_data(new_enc_data)
+            block.set_data(new_data)
 
         stash_block = RingORAM.Block(block_idx, block.data, True, new_rand_path)
         self.stash.append(stash_block)
@@ -181,8 +159,7 @@ class RingORAM:
             block_offset = bucket.get_block_offset(block_idx)
             block = bucket.blocks[block_offset]
             if block.idx != -1:
-                enc_data = encrypt(0)
-                bucket.blocks[block_offset] = RingORAM.Block(-1, enc_data, False, -1)
+                bucket.blocks[block_offset] = RingORAM.Block(-1, 0, False, -1)
                 bucket.current_real_blocks -= 1
                 res = block
             block.invalidate()
@@ -225,8 +202,7 @@ class RingORAM:
             block = bucket.blocks[offset_real_block]
             bucket.current_real_blocks -= 1
             self.stash.append(block)
-            enc_data = encrypt(0)
-            bucket.blocks[offset_real_block] = RingORAM.Block(-1, enc_data, True, -1)  # substitute real with dummy
+            bucket.blocks[offset_real_block] = RingORAM.Block(-1, 0, True, -1)  # substitute real with dummy
             print(f"READ REAL BLOCK {block} & INSERT IT INTO STASH")
 
         for j in range(z, MAX_REAL_BLOCKS):
@@ -291,7 +267,7 @@ ring = RingORAM()
 ring.print_state()
 for _ in range(3):
     ring.access(1, 'R', None)
-    print('#' * 1000)
+    print('#' * 100)
 
 ring.print_state()
 
