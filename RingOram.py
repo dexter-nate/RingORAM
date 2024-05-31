@@ -41,7 +41,7 @@ class RingORAM:
                 offset_real_block = self.real_pos.pop(block_idx)
                 return offset_real_block
             else:
-                offset_dummy_block = randomness.get_random(self.dummies_pos, element=True)
+                offset_dummy_block = randomness.get_rand(self.dummies_pos, element=True)
                 self.dummies_pos.remove(offset_dummy_block)
                 return offset_dummy_block
 
@@ -106,7 +106,7 @@ class RingORAM:
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
-            rand_path = randomness.get_random_leaf()
+            rand_path = randomness.get_rand()
             self.position_map[i] = rand_path
 
     def init_buckets(self):
@@ -118,7 +118,7 @@ class RingORAM:
             for bucket_idx in path:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
-                    rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
+                    rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
                     bucket.dummies_pos.remove(rand_offset)
                     bucket.real_pos[block_idx] = rand_offset
                     bucket.blocks[rand_offset] = block
@@ -126,7 +126,7 @@ class RingORAM:
                     break
 
     def access(self, block_idx, operation, new_data):
-        new_rand_path = randomness.get_random_leaf()
+        new_rand_path = randomness.get_rand()
         current_rand_path = self.position_map[block_idx]
         self.position_map[block_idx] = new_rand_path
 
@@ -216,11 +216,11 @@ class RingORAM:
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
             if self.stash:
-                rand_pos = randomness.get_random(self.stash)
+                rand_pos = randomness.get_rand(self.stash)
                 block = self.stash.pop(rand_pos)
                 block.set_path(current_path)
                 self.position_map[block.idx] = current_path
-                rand_offset = randomness.get_random(bucket.dummies_pos, element=True)
+                rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset
                 bucket.blocks[rand_offset] = block
