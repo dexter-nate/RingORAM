@@ -1,6 +1,6 @@
 # from Position_map import *
 from Client.Stash import *
-from CustomRandom import *
+from Randomness.CustomRandom import *
 
 
 class ClientStorage:

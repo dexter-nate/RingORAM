@@ -1,7 +1,7 @@
 from Server.Bucket import *
 from Server.Block import *
 from Utils import *
-from CustomRandom import *
+from Randomness.CustomRandom import *
 
 
 class ServerStorage:

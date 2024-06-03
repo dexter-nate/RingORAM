@@ -3,7 +3,7 @@ import random
 from Client.ClientStorage import ClientStorage
 from Server.ServerStorage import ServerStorage, Block
 from Utils import *
-from CustomRandom import *
+from Randomness.CustomRandom import *
 
 """
 class that declare the interaction between Client/Server storage and implements the access method   
@@ -167,9 +167,9 @@ for i in range(63):
     else:
         k = random.randint(0, 1)
         if k == 0:
-            r.access('W', i, 'vaffanculo caccia')
+            r.access('W', i, 'ciao')
         else :
-            r.access('W', i, 'vaffanculo trombetta')
+            r.access('W', i, 'buongionro ')
 
 print('AAAAAAAAAAAA'*10000)
 print(r.client_storage)
