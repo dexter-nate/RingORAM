@@ -6,7 +6,7 @@ class CustomRandom:
 
     def __init__(self):
         self.byte_window = {'start': 0, 'end': 0}
-        self.file = open('../randomness.bin', 'rb')
+        self.file = open('Randomness/randomness.bin', 'rb')
         self.random_bits = ''
 
     def read_byte(self):
