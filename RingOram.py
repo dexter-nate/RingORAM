@@ -264,12 +264,14 @@ class RingORAM:
 ring = RingORAM()
 
 # TEST ALL
+'''
 ring.print_state()
 for _ in range(3):
     ring.access(1, 'R', None)
     print('#' * 100)
-
-ring.print_state()
+'''
+# ring.print_state()
+print(ring.position_map)
 
 """
 # TEST READ BLOCK 0
