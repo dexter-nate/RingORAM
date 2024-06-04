@@ -1,29 +1,8 @@
 from Config import *
 from Randomness.CustomRandom import *
-# from Crypto.Cipher import AES
-# from Crypto.Util.Padding import pad, unpad
-# from Crypto.Util.number import long_to_bytes, bytes_to_long
+from Utils import *
 
 randomness = CustomRandom()
-
-
-def generate_path(leaf_id):
-    path = [leaf_id]
-    while leaf_id > 0:
-        leaf_id = math.ceil(leaf_id / 2) - 1
-        path.append(leaf_id)
-    return path
-
-
-def generate_evict_list(leaf_lb, leaf_ub):
-    tmp = list(range(leaf_lb, leaf_ub))
-    midpoint = len(tmp) // 2
-    first_half, second_half = tmp[:midpoint], tmp[midpoint:]
-    evict_list = []
-    for leaf1, leaf2 in zip(first_half, second_half):
-        evict_list.append(leaf1)
-        evict_list.append(leaf2)
-    return evict_list
 
 
 class RingORAM:
@@ -79,15 +58,7 @@ class RingORAM:
             return f"Idx: {self.idx}, Data: {self.data}, Valid: {self.valid}, Path: {self.path}"
 
     def __init__(self):
-        print(f'   REAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
-        print(f'         SLOTS NUM:{SLOTS_NUMBER}')
-        print(f'       TREE HEIGHT:{TREE_HEIGHT}')
-        print(f'       BUCKETS NUM:{BUCKETS_NUMBER}')
-        print(f'       BUCKET SIZE:{BUCKET_SIZE}')
-        print(f'     MAX RB BUCKET:{MAX_REAL_BLOCKS}')
-        print(f'RESERVED DB BUCKET:{MAX_DUMMY_BLOCKS}')
-        print(f'        LEAVES NUM:{LEAVES_NUMBER}')
-        print(f'         LB LEAVES:{LEAVES_OFFSET}')
+        print(f'[*] ORAM INFO: INITIALIZATION\nTREE HEIGHT:{TREE_HEIGHT} -- LB LEAVES:{LEAVES_OFFSET} -- # LEAVES:{LEAVES_NUMBER} --  # RB:{REAL_BLOCKS_NUMBER} -- # SLOTS:{SLOTS_NUMBER} -- # BUCKETS:{BUCKETS_NUMBER} -- MAX RB BUCKET:{MAX_REAL_BLOCKS} -- RES DB BUCKET:{MAX_DUMMY_BLOCKS}')
         self.stash = []
         self.position_map = {}
 
@@ -102,7 +73,6 @@ class RingORAM:
         self.round = 0
         self.index_evict_list = -1
         self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
-        # print("EVICT LIST:", self.evict_list)
 
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
@@ -131,16 +101,23 @@ class RingORAM:
         self.position_map[block_idx] = new_rand_path
 
         block = self.read_path(current_rand_path, block_idx)
-        print(f"TRY ACCESS BLOCK {block_idx} - OPERATION {operation} -- NEW_DATA = {new_data} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} ↧")
 
+        found_in_stash = False
         if block.idx == -1:
+            found_in_stash = True
             block = self.search_in_stash(block_idx)
 
         if operation == 'R':
-            print(f"Send Data Block {block.data} to Client")
-        # Write
+            # print(f"R BLOCK [ID: {block.idx} -- DATA: {block.data}] --> CLIENT")
+            pass
         else:
+            # print(f"W BLOCK [ID: {block.idx} -- DATA: {new_data}] --> CLIENT (OLD DATA: {block.data})")
             block.set_data(new_data)
+
+        if found_in_stash:
+            print(f"[*] ORAM INFO: ACCESS BLOCK [ID: {block.idx} | DATA: {block.data}] -- OPERATION {operation} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} - (S)")
+        else:
+            print(f"[*] ORAM INFO: ACCESS BLOCK [ID: {block.idx} | DATA: {block.data}] -- OPERATION {operation} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} - (T)")
 
         stash_block = RingORAM.Block(block_idx, block.data, True, new_rand_path)
         self.stash.append(stash_block)
@@ -169,12 +146,15 @@ class RingORAM:
         return block
 
     def search_in_stash(self, block_idx):
-        print(f"SEARCH BLOCK {block_idx} IN STASH", end=" --> ")
+        # print(f"SEARCH BLOCK {block_idx} IN STASH", end=" --> ")
         for block in self.stash:
             if block.idx == block_idx:
-                print(f"FOUND BLOCK {block_idx} IN STASH")
+                # print(f"FOUND")
                 self.stash.remove(block)
                 return block
+            else:
+                # print(f"NOT FOUND")
+                pass
         return None  # it shouldn't happen
 
     def evict_path(self):
@@ -182,7 +162,7 @@ class RingORAM:
         leaf_id = self.evict_list[self.index_evict_list]
 
         path = generate_path(leaf_id)
-        print(f"\nLEAF ID: {leaf_id} -- G = {leaf_id} -- EVICT PATH: {list(reversed(path))} --> {path}")
+        print(f"[*] ORAM INFO: EVICT PATH -- LEAF ID (G): {leaf_id} -- PATH: {list(reversed(path))} --> {path}")
         for bucket_idx in reversed(path):
             self.read_bucket(bucket_idx)
         for bucket_idx in path:
@@ -203,12 +183,13 @@ class RingORAM:
             bucket.current_real_blocks -= 1
             self.stash.append(block)
             bucket.blocks[offset_real_block] = RingORAM.Block(-1, 0, True, -1)  # substitute real with dummy
-            print(f"READ REAL BLOCK {block} & INSERT IT INTO STASH")
+            print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- R REAL BLOCK [ID: {block.idx} | DATA: {block.data}] --> STASH")
 
         for j in range(z, MAX_REAL_BLOCKS):
             offset_dummy_block = bucket.get_block_offset(j)
             block = bucket.blocks[offset_dummy_block]
-            print(f"READ DUMMY BLOCK {block}")
+            # print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- READ DUMMY BLOCK {block}")
+        print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- R {MAX_REAL_BLOCKS - z} DUMMY BLOCKS")
 
     def write_bucket(self, bucket_idx, current_path):
         bucket = self.buckets[bucket_idx]
@@ -225,7 +206,7 @@ class RingORAM:
                 bucket.real_pos[block.idx] = rand_offset
                 bucket.blocks[rand_offset] = block
                 bucket.current_real_blocks += 1
-                print(f"WRITE BLOCK {block} INTO BUCKET {bucket_idx}")
+                print(f"[*] ORAM INFO: W BUCKET {bucket_idx} -- W BLOCK [ID: {block.idx} | DATA: {block.data}]")
             else:
                 break  # if stash is empty
 
@@ -234,12 +215,12 @@ class RingORAM:
         for bucket_index in reversed(path):
             bucket = self.buckets[bucket_index]
             if bucket.count >= MAX_DUMMY_BLOCKS:
-                print(f"\nRESHUFFLE BUCKET {bucket_index}")
-                print(f"--> BEFORE: {bucket}")
+                print(f"[*] ORAM INFO: RESHUFFLE BUCKET {bucket_index}")
+                # print(f"--> BEFORE: {bucket}")
                 self.read_bucket(bucket_index)
                 self.write_bucket(bucket_index, leaf_index)
                 bucket.count = 0
-                print(f"--> AFTER: {bucket}")
+                # print(f"--> AFTER: {bucket}")
 
     def print_state(self):
         print("\nPosition Map:", self.position_map)
@@ -264,14 +245,10 @@ class RingORAM:
 ring = RingORAM()
 
 # TEST ALL
-'''
-ring.print_state()
 for _ in range(3):
     ring.access(1, 'R', None)
-    print('#' * 100)
-'''
-# ring.print_state()
-print(ring.position_map)
+    print('#' * 150)
+
 
 """
 # TEST READ BLOCK 0

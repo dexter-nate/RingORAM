@@ -2,11 +2,12 @@ from Config import *
 import math
 import importlib.resources
 
+
 class CustomRandom:
 
     def __init__(self):
         self.byte_window = {'start': 0, 'end': 0}
-        self.file = importlib.resources.open_binary('Randomness','randomness.bin')
+        self.file = importlib.resources.open_binary('Randomness', 'randomness.bin')
         self.random_bits = ''
 
     def read_byte(self):
@@ -15,7 +16,7 @@ class CustomRandom:
         self.byte_window.update({'end': self.byte_window['end'] + new_end})
         self.file.seek(self.byte_window['start'])
         byte_to_read = self.byte_window['end'] - self.byte_window['start']
-        byte = bin(int.from_bytes(self.file.read(byte_to_read)))[2:].zfill(8 * byte_to_read)
+        byte = bin(int.from_bytes(self.file.read(byte_to_read), byteorder='big'))[2:].zfill(8 * byte_to_read)
         self.random_bits += byte
         return self.random_bits
 
@@ -44,30 +45,3 @@ class CustomRandom:
                 return collection[random_index]
             else:
                 return random_index
-
-
-custom_rand = CustomRandom()
-k = 0
-
-for i in range(2**10):
-    print(custom_rand.random_bits)
-    k = custom_rand.get_rand()
-
-
-'''
-for _ in range(3):
-    bits = custom_rand.get_rand()
-    print(f'bits: {bits}')
-for _ in range(3):
-    bits = custom_rand.get_rand([1, 2, 3, 4, 5, 6, 7, 8])
-    print(f'bits: {bits}')
-for _ in range(3):
-    bits = custom_rand.get_rand([1, 2, 3, 4, 5, 6, 7, 8])
-    print(f'bits: {bits}')
-
-for _ in range(3):
-    bits = custom_rand.get_rand()
-    print(f'bits: {bits}')
-
-print(f'[*] RESIDUAL BITS: {custom_rand.random_bits}')
-'''
