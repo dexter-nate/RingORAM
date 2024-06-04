@@ -242,13 +242,14 @@ class RingORAM:
                 print("  ", block)
 
 
-ring = RingORAM()
+# ring = RingORAM()
 
+"""
 # TEST ALL
 for _ in range(3):
     ring.access(1, 'R', None)
     print('#' * 150)
-
+"""
 
 """
 # TEST READ BLOCK 0
