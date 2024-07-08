@@ -1,46 +1,37 @@
-# from Position_map import *
-from Client.Stash import *
-from Randomness.CustomRandom import *
+def hello():
+    print("[*] CLIENT INFO: Hello, Server! | PosMap & Stash Initialization")
 
 
-class ClientStorage:
+class PositionMap:
+    def __init__(self):
+        self.map = {}
 
-    def __init__(self, randomness):
-        # self.position_map = PositionMap()
-        self.position_map = {}
-        self.stash = Stash()
-        self.randomness = randomness
+    def set_position(self, block_idx, rand_path):
+        self.map[block_idx] = rand_path
+
+    def get_position(self, block_idx):
+        return self.map.get(block_idx)
 
     def __str__(self):
-        return (f'[CLIENT INFO ]\tposition map: {self.position_map} \n\t'
-                f'{self.stash}')
+        return str(self.map)
 
-    """
-    method used to start the oram protocol, sent to server
-    """
 
-    def client_hello(self):
-        # should send to server the number of block but are defined
-        return
+class Stash:
+    def __init__(self):
+        self.stash = []
 
-    def init_posmap(self, secret_state):
-        for index, state in enumerate(secret_state):
-            self.position_map.update({index: state})
-            # return ok to server
+    def add_block(self, block):
+        self.stash.append(block)
 
-    def get_path(self, block_id):
-        return self.position_map[block_id]
+    def remove_block(self, block):
+        self.stash.remove(block)
 
-    def update_path(self, block_id, new_path):
-        self.position_map.update({block_id: new_path})
+    def search_block(self, block_idx):
+        for block in self.stash:
+            if block.idx == block_idx:
+                self.stash.remove(block)
+                return block
+        return None
 
-    def search_in_stash(self, block_id):
-        return self.stash.search_block(block_id)
-
-    def update_stash(self, block):
-        # assert(isinstance(Block,block))
-        self.stash.add(block)
-
-    def get_random_block_from_stash(self):
-        random_index = self.randomness.get_random(self.stash.stash)
-        return self.stash.get_block_by_index(random_index)
+    def __str__(self):
+        return str([str(block) for block in self.stash])

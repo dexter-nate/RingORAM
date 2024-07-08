@@ -1,202 +1,188 @@
-import random
-
-from Client.ClientStorage import ClientStorage
-from Server.ServerStorage import ServerStorage, Block
+from Config import *
 from Utils import *
+from Server import ServerStorage
+from Client import ClientStorage
 from Randomness.CustomRandom import *
 
-"""
-class that declare the interaction between Client/Server storage and implements the access method   
-"""
+randomness = CustomRandom()
 
 
 class RingBridge:
-
     def __init__(self):
+        print(f'[*] ORAM INFO: INITIALIZATION\nTREE HEIGHT:{TREE_HEIGHT} -- LB LEAVES:{LEAVES_OFFSET} -- # LEAVES:{LEAVES_NUMBER} --  # RB:{REAL_BLOCKS_NUMBER} -- # SLOTS:{SLOTS_NUMBER} -- # BUCKETS:{BUCKETS_NUMBER} -- MAX RB BUCKET:{MAX_REAL_BLOCKS} -- RES DB BUCKET:{RES_DUMMY_BLOCKS}')
+        self.stash = ClientStorage.Stash()
+        self.position_map = ClientStorage.PositionMap()
+        # Assign for each real block a random leaf
+        self.init_position_map()
+        ClientStorage.hello()
+
+        # Star inserting all dummies
+        self.buckets = [ServerStorage.Bucket(randomness) for _ in range(BUCKETS_NUMBER)]
+        # Push the real block into the oram tree
+        self.init_buckets()
+        ServerStorage.hello()
+
         self.round = 0
-        self.randomness = CustomRandom()
-        self.client_storage = ClientStorage(self.randomness)
-        self.server_storage = ServerStorage(self.randomness)
-        print(f'[ORAM INFO]\t')
-        print(f'\tREAL-BLOCKS NUM:{REAL_BLOCKS_NUMBER}')
-        print(f'\tSLOTS NUM:{SLOTS_NUMBER}')
-        print(f'\tTREE HEIGHT:{TREE_HEIGHT}')
-        print(f'\tBUCKETS NUM:{BUCKETS_NUMBER}')
-        print(f'\tBUCKET SIZE:{BUCKET_SIZE}')
-        print(f'\tMAX RB BUCKET:{MAX_REAL_BLOCKS}')
-        print(f'\tRESERVED DB BUCKET:{RES_DUMMY_BLOCKS}')
-        print(f'\tLEAVES NUM:{LEAVES_NUMBER}')
-        print(f'\tSTARTING LEAF:{LEAVES_OFFSET}')
+        self.index_evict_list = -1
+        self.evict_list = generate_evict_list(LEAVES_OFFSET, BUCKETS_NUMBER)
 
-    """
-    method that setup the initial state of both ORAM Tree and Client position map
-    """
+    def init_position_map(self):
+        for i in range(REAL_BLOCKS_NUMBER):
+            rand_path = randomness.get_rand()
+            self.position_map.set_position(i, rand_path)
 
-    def set_initial_state(self):
-        print(f'[ORAM INFO]\tinitializing storages')
-        self.client_storage.client_hello()
-        client_state = self.server_storage.server_hello()
-        self.client_storage.init_posmap(client_state)
-        print(f'[ORAM INFO]\tclient and server succesfully connected')
+    def init_buckets(self):
+        for block_idx, rand_path in self.position_map.map.items():
+            leaf_id = rand_path
+            path = generate_path(leaf_id)
+            block = ServerStorage.Block(block_idx, block_idx, True, rand_path)
+            block.set_data(block.data)
+            for bucket_idx in path:
+                bucket = self.buckets[bucket_idx]
+                if bucket.current_real_blocks < MAX_REAL_BLOCKS:
+                    rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
+                    bucket.dummies_pos.remove(rand_offset)
+                    bucket.real_pos[block_idx] = rand_offset
+                    bucket.blocks[rand_offset] = block
+                    bucket.current_real_blocks += 1
+                    break
 
-    def access(self, op, block_id, data=None):
+    def access(self, block_idx, operation, new_data):
+        new_rand_path = randomness.get_rand()
+        current_rand_path = self.position_map.get_position(block_idx)
+        self.position_map.set_position(block_idx, new_rand_path)
 
-        # syntax & semantic checks
-        if op == 'W' and data is None:
-            print(f'[ORAM ERROR] please supply data when write operation is supplied')
-            exit(1)
-        elif op == 'R' and data is not None:
-            print(f"[ORAM ERROR] can't supply data when read")
-            exit(1)
+        block = self.read_path(current_rand_path, block_idx)
 
-        print(f'[ORAM INFO]\tTRY ACCESS BLOCK {block_id} - OPERATION {op}')
+        found_in_stash = False
+        if block.idx == -1:
+            found_in_stash = True
+            block = self.stash.search_block(block_idx)
 
-        # fetch then substitute the path of block of interest with a random path
-        real_node = self.client_storage.get_path(block_id)
-        new_rand_path = self.randomness.get_random_leaf()
+        if operation == 'R':
+            # print(f"R BLOCK [ID: {block.idx} -- DATA: {block.data}] --> CLIENT")
+            pass
+        else:
+            # print(f"W BLOCK [ID: {block.idx} -- DATA: {new_data}] --> CLIENT (OLD DATA: {block.data})")
+            block.set_data(new_data)
 
-        self.client_storage.update_path(block_id, new_rand_path)
+        if found_in_stash:
+            print(f"[*] ORAM INFO: ACCESS BLOCK [ID: {block.idx} | DATA: {block.data}] -- OPERATION {operation} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} - (S)")
+        else:
+            print(f"[*] ORAM INFO: ACCESS BLOCK [ID: {block.idx} | DATA: {block.data}] -- OPERATION {operation} -- CURRENT READ PATH: {current_rand_path} -- NEW PATH: {new_rand_path} - (T)")
 
-        # try to find along the real_node path block of interest otherwise return None,
-        # bc block must reside in stash
-        block = self.server_storage.read_path(real_node, block_id)
-
-        if block is None:
-            block = self.client_storage.search_in_stash(block_id)
-
-        if op == 'R':
-            print(f'[ORAM INFO]\tsent block {block.block_id} to Client')
-
-        else:  # write
-            block.set_new_data(data)
-            # if not was_in_stash:
-            # self.server_storage.update_block(block, bucket_of_residence)
-            # self.clientstorage.update_block(block)
-
-        # crafting block to insert in stash,already valid
-        stash_block = Block(block_id, block.data)
-        self.client_storage.update_stash(stash_block)
+        stash_block = ServerStorage.Block(block_idx, block.data, True, new_rand_path)
+        self.stash.add_block(stash_block)
 
         self.round = (self.round + 1) % EVICT_RATE
         if self.round == 0:
             self.evict_path()
 
-        self.early_reshuffle(real_node)
+        self.early_reshuffle(current_rand_path)
 
-    def early_reshuffle(self, leaf):
-        path = generate_path(leaf)
-        for bucket_index in reversed(path):
-            bucket = self.server_storage.get_bucket_by_index(bucket_index)
-            if bucket.count >= RES_DUMMY_BLOCKS:
-                print(f'[ORAM INFO]\tstarting early reshuffle in bucket {bucket_index}')
-                self.read_bucket(bucket_index)
-                self.write_bucket(bucket_index)
-                bucket.count = 0
-
-    def read_bucket(self, bucket_id):
-        z = 0
-        bucket = self.server_storage.get_bucket_by_index(bucket_id)
-        real_block_indexes = self.server_storage.get_real_indexes(bucket)
-
-        # read all remaining real block
-        for block_id in real_block_indexes:
-            z += 1
-            # this function can be wrapped in server storage
-            dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
-            real_block_offset = bucket.get_block_offset(block_id, dummy_offset)
-            block = bucket.get_block(real_block_offset)
-
-            bucket.current_real_blocks -= 1
-
-            # update the read block with a dummy and insert into stash
-            self.server_storage.update_bucket_with_dummy(bucket_id, real_block_offset)
-            block.validate()
-            self.client_storage.update_stash(block)
-
-            print(f'[ORAM INFO]\tREAD REAL BLOCK {block} & INSERT IT INTO STASH')
-
-        for j in range(z, MAX_REAL_BLOCKS):
-            dummy_offset = self.randomness.get_random(bucket.dummies_pos, element=True)
-            dummy_block_offset = bucket.get_block_offset(j, dummy_offset)
-            block = bucket.blocks[dummy_block_offset]
-            print(f'[ORAM INFO]\tREAD DUMMY BLOCK {block}')
-
-    def write_bucket(self, bucket_index):
-        # method can be wrapped in server storage
-        bucket = self.server_storage.get_bucket_by_index(bucket_index)
-        bucket.reset_dummies_pos()
-        bucket.validate_all()
-
-        for _ in range(MAX_REAL_BLOCKS):
-            if self.client_storage.stash:
-
-                # get random block from stash and update client position map
-                block = self.client_storage.get_random_block_from_stash()
-                self.client_storage.update_path(block.block_id, bucket_index)
-
-                # then save to oram tree instead of random dummy
-                dummies = self.server_storage.get_dummy_indexes(bucket_index)
-                random_offset = self.randomness.get_random(dummies, element=True)
-                self.server_storage.substitute_dummy(bucket_index, random_offset, block)
-
-                print(f'[ORAM INFO]\tsaved from stash block n {block.block_id}'
-                      f'to bucket {bucket_index} in position {random_offset}')
-            else:
-                break
+    def read_path(self, current_bucket_idx, block_idx):
+        res = block = None
+        path = generate_path(current_bucket_idx)
+        for bucket_idx in path:
+            bucket = self.buckets[bucket_idx]
+            block_offset = bucket.get_block_offset(block_idx)
+            block = bucket.blocks[block_offset]
+            if block.idx != -1:
+                bucket.blocks[block_offset] = ServerStorage.Block(-1, 0, False, -1)
+                bucket.current_real_blocks -= 1
+                res = block
+            block.invalidate()
+            bucket.count += 1
+        if res is not None:
+            return res
+        return block
 
     def evict_path(self):
-        self.server_storage.evict_increment()
-        leaf_id = self.server_storage.evict_list[self.server_storage.index_evict_list]
+        self.index_evict_list = (self.index_evict_list + 1) % len(self.evict_list)
+        leaf_id = self.evict_list[self.index_evict_list]
+
         path = generate_path(leaf_id)
-        print(f'[ORAM INFO]\tstart evict to path {path}')
-        # print(f"\nLEAF ID: {leaf_id} -- G = {leaf_id} -- EVICT PATH: {list(reversed(path))} --> {path}")
-        for bucket_id in reversed(path):
-            self.read_bucket(bucket_id)
-        for bucket_id in path:
-            self.write_bucket(bucket_id)
-            self.server_storage.reset_count(bucket_id)
+        print(f"[*] ORAM INFO: EVICT PATH -- LEAF ID (G): {leaf_id} -- PATH: {list(reversed(path))} --> {path}")
+        for bucket_idx in reversed(path):
+            self.read_bucket(bucket_idx)
+        for bucket_idx in path:
+            self.write_bucket(bucket_idx, leaf_id)
+            bucket = self.buckets[bucket_idx]
+            bucket.count = 0
+
+    def read_bucket(self, bucket_idx):
+        z = 0
+        bucket = self.buckets[bucket_idx]
+
+        real_pos_copy = list(bucket.real_pos.keys())
+
+        for block_idx in real_pos_copy:
+            z += 1
+            offset_real_block = bucket.get_block_offset(block_idx)
+            block = bucket.blocks[offset_real_block]
+            bucket.current_real_blocks -= 1
+            self.stash.add_block(block)
+            bucket.blocks[offset_real_block] = ServerStorage.Block(-1, 0, True, -1)  # substitute real with dummy
+            print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- R REAL BLOCK [ID: {block.idx} | DATA: {block.data}] --> STASH")
+
+        for j in range(z, MAX_REAL_BLOCKS):
+            offset_dummy_block = bucket.get_block_offset(j)
+            block = bucket.blocks[offset_dummy_block]
+            # print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- READ DUMMY BLOCK {block}")
+        print(f"[*] ORAM INFO: R BUCKET {bucket_idx} -- R {MAX_REAL_BLOCKS - z} DUMMY BLOCKS")
+
+    def write_bucket(self, bucket_idx, current_path):
+        bucket = self.buckets[bucket_idx]
+        bucket.reset_dummies_pos()
+        bucket.valid_all_block()
+        for _ in range(MAX_REAL_BLOCKS):
+            if self.stash.stash:
+                rand_pos = randomness.get_rand(self.stash.stash)
+                block = self.stash.stash.pop(rand_pos)
+                block.set_path(current_path)
+                self.position_map.set_position(block.idx, current_path)
+                rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
+                bucket.dummies_pos.remove(rand_offset)
+                bucket.real_pos[block.idx] = rand_offset
+                bucket.blocks[rand_offset] = block
+                bucket.current_real_blocks += 1
+                print(f"[*] ORAM INFO: W BUCKET {bucket_idx} -- W BLOCK [ID: {block.idx} | DATA: {block.data}]")
+            else:
+                break  # if stash is empty
+
+    def early_reshuffle(self, leaf_index):
+        path = generate_path(leaf_index)
+        for bucket_index in reversed(path):
+            bucket = self.buckets[bucket_index]
+            if bucket.count >= RES_DUMMY_BLOCKS:
+                print(f"[*] ORAM INFO: RESHUFFLE BUCKET {bucket_index}")
+                # print(f"--> BEFORE: {bucket}")
+                self.read_bucket(bucket_index)
+                self.write_bucket(bucket_index, leaf_index)
+                bucket.count = 0
+                # print(f"--> AFTER: {bucket}")
+
+    def print_state(self):
+        print("\nPosition Map:", self.position_map)
+        print("Buckets:")
+        for i, bucket in enumerate(self.buckets):
+            print("Bucket", i, ":")
+            print("  Current Real Blocks:", bucket.current_real_blocks)
+            print("  Count:", bucket.count)
+            print("  Real Positions:", bucket.real_pos)
+            print("  Dummy Positions:", bucket.dummies_pos)
+            print("  Blocks:")
+            for block in bucket.blocks:
+                print("    ", block)
+        if len(self.stash.stash) == 0:
+            print("!Empty Stash!")
+        else:
+            print("Stash:")
+            for block in self.stash.stash:
+                print("  ", block)
 
 
-r = RingBridge()
-r.set_initial_state()
-
-for i in range(63):
-    l = random.randint(0, 1)
-    if l == 0:
-        r.access('R', i)
-    else:
-        k = random.randint(0, 1)
-        if k == 0:
-            r.access('W', i, 'ciao')
-        else :
-            r.access('W', i, 'buongionro ')
-
-print('AAAAAAAAAAAA'*10000)
-print(r.client_storage)
-
-
-'''
-r.access('R', 0)
-print(r.server_storage)
-print(r.client_storage)
-print('-'*2000)
-r.access('R', 0)
-print(r.server_storage)
-print(r.client_storage)
-print('-'*2000)
-r.access('R', 0)
-print(r.server_storage)
-print(r.client_storage)
-
-data in block 0 are not the same in stash & bucket
-r.access('R', 0)
-r.access('W',0,'new_data')
-r.access('R',2)
-
-print(r.server_storage)
-print(r.client_storage)
-r.access('R',1)
-
-print(r.server_storage)
-print(r.client_storage)
-'''
+ring = RingBridge()
+for _ in range(3):
+    ring.access(1, 'R', None)
+    print('#' * 150)
