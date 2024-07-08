@@ -24,7 +24,7 @@ class RingBridge:
         print(f'\tBUCKETS NUM:{BUCKETS_NUMBER}')
         print(f'\tBUCKET SIZE:{BUCKET_SIZE}')
         print(f'\tMAX RB BUCKET:{MAX_REAL_BLOCKS}')
-        print(f'\tRESERVED DB BUCKET:{MAX_DUMMY_BLOCKS}')
+        print(f'\tRESERVED DB BUCKET:{RES_DUMMY_BLOCKS}')
         print(f'\tLEAVES NUM:{LEAVES_NUMBER}')
         print(f'\tSTARTING LEAF:{LEAVES_OFFSET}')
 
@@ -87,7 +87,7 @@ class RingBridge:
         path = generate_path(leaf)
         for bucket_index in reversed(path):
             bucket = self.server_storage.get_bucket_by_index(bucket_index)
-            if bucket.count >= MAX_DUMMY_BLOCKS:
+            if bucket.count >= RES_DUMMY_BLOCKS:
                 print(f'[ORAM INFO]\tstarting early reshuffle in bucket {bucket_index}')
                 self.read_bucket(bucket_index)
                 self.write_bucket(bucket_index)

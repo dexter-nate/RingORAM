@@ -24,11 +24,11 @@ BUCKETS_NUMBER = CHILD_FOR_BUCKET ** (TREE_HEIGHT + 1) - 1
 # Bucket size in total slots hold
 BUCKET_SIZE = math.ceil(SLOTS_NUMBER / BUCKETS_NUMBER)
 
-# Z - max slots for real data each bucket
+# Z - max slots for real data in each bucket
 MAX_REAL_BLOCKS = math.ceil(0.5 * BUCKET_SIZE)
 
-# S - reserved slots for dummy data each bucket
-MAX_DUMMY_BLOCKS = BUCKET_SIZE - MAX_REAL_BLOCKS
+# S - reserved slots for dummy data in each bucket
+RES_DUMMY_BLOCKS = BUCKET_SIZE - MAX_REAL_BLOCKS
 
 # Index where leaves start
 LEAVES_OFFSET = BUCKETS_NUMBER - LEAVES_NUMBER
@@ -40,4 +40,4 @@ BLOCK_DATA_LENGTH = 8
 EVICT_RATE = 3
 
 # Stash capacity in number of block
-STASH_SIZE = MAX_DUMMY_BLOCKS * (TREE_HEIGHT + 1)
+STASH_SIZE = RES_DUMMY_BLOCKS * (TREE_HEIGHT + 1)

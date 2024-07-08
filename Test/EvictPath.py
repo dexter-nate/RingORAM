@@ -1,11 +1,11 @@
 from RingOram import RingORAM
 from random import randint
+from time import sleep
 from Config import *
-from Randomness.CustomRandom import *
 from Utils import *
 
 
-def test_evict(level):
+def test_evict_path(level):
     oram = RingORAM()
     if level == 1:
         evict_number = 10
@@ -60,4 +60,7 @@ def divide_into_groups(total, group_size):
     return groups
 
 
-test_evict(1)
+n = randint(1, 3)
+print(f'... TEST LEVEL {n} STARTS ...')
+sleep(1)
+test_evict_path(n)

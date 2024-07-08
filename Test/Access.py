@@ -1,7 +1,7 @@
 from RingOram import RingORAM
 from random import randint
+from time import sleep
 from Config import *
-from Randomness.CustomRandom import *
 from Utils import *
 
 
@@ -45,5 +45,7 @@ def check_storages(oram):
     print(f'[SUCCESS] TEST PASSED')
 
 
-# 2^10 RB TO TEST
-test_access(1)
+n = randint(1, 3)
+print(f'... TEST LEVEL {n} STARTS ...')
+sleep(1)
+test_access(n)

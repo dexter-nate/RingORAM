@@ -59,7 +59,7 @@ class RingORAM:
             return f"Idx: {self.idx}, Data: {self.data}, Valid: {self.valid}, Path: {self.path}"
 
     def __init__(self):
-        print(f'[*] ORAM INFO: INITIALIZATION\nTREE HEIGHT:{TREE_HEIGHT} -- LB LEAVES:{LEAVES_OFFSET} -- # LEAVES:{LEAVES_NUMBER} --  # RB:{REAL_BLOCKS_NUMBER} -- # SLOTS:{SLOTS_NUMBER} -- # BUCKETS:{BUCKETS_NUMBER} -- MAX RB BUCKET:{MAX_REAL_BLOCKS} -- RES DB BUCKET:{MAX_DUMMY_BLOCKS}')
+        print(f'[*] ORAM INFO: INITIALIZATION\nTREE HEIGHT:{TREE_HEIGHT} -- LB LEAVES:{LEAVES_OFFSET} -- # LEAVES:{LEAVES_NUMBER} --  # RB:{REAL_BLOCKS_NUMBER} -- # SLOTS:{SLOTS_NUMBER} -- # BUCKETS:{BUCKETS_NUMBER} -- MAX RB BUCKET:{MAX_REAL_BLOCKS} -- RES DB BUCKET:{RES_DUMMY_BLOCKS}')
         self.stash = []
         self.position_map = {}
 
@@ -215,7 +215,7 @@ class RingORAM:
         path = generate_path(leaf_index)
         for bucket_index in reversed(path):
             bucket = self.buckets[bucket_index]
-            if bucket.count >= MAX_DUMMY_BLOCKS:
+            if bucket.count >= RES_DUMMY_BLOCKS:
                 print(f"[*] ORAM INFO: RESHUFFLE BUCKET {bucket_index}")
                 # print(f"--> BEFORE: {bucket}")
                 self.read_bucket(bucket_index)
@@ -246,14 +246,14 @@ class RingORAM:
 # ring = RingORAM()
 
 """
-# TEST ALL
+# ALL OPS
 for _ in range(3):
     ring.access(1, 'R', None)
     print('#' * 150)
 """
 
 """
-# TEST READ BLOCK 0
+# READ BLOCK 0
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.print_state()
@@ -262,7 +262,7 @@ ring.print_state()
 """
 
 """"
-# TEST READ & WRITE BUCKET 2
+# READ & WRITE BUCKET 2
 ring.print_state()
 ring.read_bucket(2)
 ring.print_state()
@@ -271,7 +271,7 @@ ring.print_state()
 """
 
 """
-# TEST RESHUFFLE BUCKET 0
+# RESHUFFLE BUCKET 0
 ring.print_state()
 ring.access(0, 'R', new_data=None)
 ring.access(1, 'R', new_data=None)
@@ -280,7 +280,7 @@ ring.access(0, 'R', new_data=None)
 """
 
 """
-# TEST EVICT PATH
+# EVICT PATH
 ring.print_state()
 ring.evict_path()
 ring.evict_path()
