@@ -14,9 +14,9 @@ def test_early_reshuffle(level):
     else:
         reshuffle_number = 1000
 
-    for i in range(1, reshuffle_number*4):
+    for i in range(reshuffle_number*4):
         block_id = randint(0, REAL_BLOCKS_NUMBER-1)
-        if i % 4 == 0:
+        if (i+1) % RES_DUMMY_BLOCKS == 0:
             leaf_id = oram.position_map[block_id]
             path = generate_path(leaf_id)
 
