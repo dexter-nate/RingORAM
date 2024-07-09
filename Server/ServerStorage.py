@@ -2,7 +2,7 @@ from Config import *
 
 
 def hello():
-    print("[*] SERVER INFO: Hello, Client! | Buckets & Blocks Initialization")
+    return "[*] ORAM INFO: Hello, Client! | Buckets & Blocks Initialization"
 
 
 class Block:

@@ -1,5 +1,5 @@
 def hello():
-    print("[*] CLIENT INFO: Hello, Server! | PosMap & Stash Initialization")
+    return "[*] ORAM INFO: Hello, Server! | PosMap & Stash Initialization"
 
 
 class PositionMap:
