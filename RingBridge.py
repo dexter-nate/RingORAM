@@ -224,9 +224,3 @@ class RingBridge:
             print("Stash:")
             for block in self.stash:
                 print("  ", block)
-
-
-ring = RingBridge()
-for _ in range(3):
-    ring.access(1, 'R', None)
-    print('#' * 150)
