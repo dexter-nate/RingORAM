@@ -1,7 +1,7 @@
-from RingOram import *
+from RingBridge import *
 
 
-ring = RingORAM()
+ring = RingBridge()
 # ALL OPS
 for _ in range(3):
     ring.access(1, 'R', None)
