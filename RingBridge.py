@@ -13,9 +13,15 @@ class RingBridge:
         self.client_logger = Logger('oram_client.log')
         self.server_logger.clear_log()
         self.client_logger.clear_log()
+
+        # Initialize ClientStorage structures
+        self.position_map = ClientStorage.PositionMap()
+        self.stash = ClientStorage.Stash()
+
         hello_s = ServerStorage.hello()
         print(hello_s)
         self.server_logger.log_message(hello_s)
+
         hello_c = ClientStorage.hello()
         print(hello_c)
         self.client_logger.log_message(hello_c)
@@ -23,9 +29,6 @@ class RingBridge:
         init_params = f'[*] ORAM INFO: INITIALIZATION --> TREE HEIGHT: {TREE_HEIGHT} -- LB LEAVES: {LEAVES_OFFSET} -- # LEAVES: {LEAVES_NUMBER} --  # RB: {REAL_BLOCKS_NUMBER} -- # SLOTS: {SLOTS_NUMBER} -- # BUCKETS: {BUCKETS_NUMBER} -- MAX RB BUCKET: {MAX_REAL_BLOCKS} -- RES DB BUCKET: {RES_DUMMY_BLOCKS}'
         print(init_params)
         self.server_logger.log_message(init_params)
-
-        self.stash = []
-        self.position_map = {}
 
         # Star inserting all dummies
         self.buckets = [ServerStorage.Bucket(randomness) for _ in range(BUCKETS_NUMBER)]
@@ -45,10 +48,10 @@ class RingBridge:
     def init_position_map(self):
         for i in range(REAL_BLOCKS_NUMBER):
             rand_path = randomness.get_rand()
-            self.position_map[i] = rand_path
+            self.position_map.set_position(i, rand_path)
 
     def init_buckets(self):
-        for block_idx, rand_path in self.position_map.items():
+        for block_idx, rand_path in self.position_map.map.items():
             leaf_id = rand_path
             path = generate_path(leaf_id)
             block = ServerStorage.Block(block_idx, block_idx, True, rand_path)
@@ -65,15 +68,15 @@ class RingBridge:
 
     def access(self, block_idx, operation, new_data):
         new_rand_path = randomness.get_rand()
-        current_rand_path = self.position_map[block_idx]
-        self.position_map[block_idx] = new_rand_path
+        current_rand_path = self.position_map.get_position(block_idx)
+        self.position_map.set_position(block_idx, new_rand_path)
 
         block = self.read_path(current_rand_path, block_idx)
 
         found_in_stash = False
         if block.idx == -1:
             found_in_stash = True
-            block = self.search_in_stash(block_idx)
+            block = self.stash.search_block(block_idx)
 
         if operation == 'R':
             # print(f"R BLOCK [ID: {block.idx} -- DATA: {block.data}] --> CLIENT")
@@ -91,7 +94,7 @@ class RingBridge:
         self.client_logger.log_message(access_info)
 
         stash_block = ServerStorage.Block(block_idx, block.data, True, new_rand_path)
-        self.stash.append(stash_block)
+        self.stash.add_block(stash_block)
 
         self.round = (self.round + 1) % EVICT_RATE
         if self.round == 0:
@@ -115,18 +118,6 @@ class RingBridge:
         if res is not None:
             return res
         return block
-
-    def search_in_stash(self, block_idx):
-        # print(f"SEARCH BLOCK {block_idx} IN STASH", end=" --> ")
-        for block in self.stash:
-            if block.idx == block_idx:
-                # print(f"FOUND")
-                self.stash.remove(block)
-                return block
-            else:
-                # print(f"NOT FOUND")
-                pass
-        return None  # it shouldn't happen
 
     def evict_path(self):
         self.index_evict_list = (self.index_evict_list + 1) % len(self.evict_list)
@@ -155,7 +146,7 @@ class RingBridge:
             offset_real_block = bucket.get_block_offset(block_idx)
             block = bucket.blocks[offset_real_block]
             bucket.current_real_blocks -= 1
-            self.stash.append(block)
+            self.stash.add_block(block)
             bucket.blocks[offset_real_block] = ServerStorage.Block(-1, 0, True, -1)  # substitute real with dummy
             rb_info = f"[*] ORAM INFO: R BUCKET {bucket_idx} -- R REAL BLOCK [ID: {block.idx} | DATA: {block.data}] --> STASH"
             print(rb_info)
@@ -174,11 +165,11 @@ class RingBridge:
         bucket.reset_dummies_pos()
         bucket.valid_all_block()
         for _ in range(MAX_REAL_BLOCKS):
-            if self.stash:
-                rand_pos = randomness.get_rand(self.stash)
-                block = self.stash.pop(rand_pos)
+            if len(self.stash.stash) > 0:
+                rand_pos = randomness.get_rand(self.stash.stash)
+                block = self.stash.stash.pop(rand_pos)
                 block.set_path(current_path)
-                self.position_map[block.idx] = current_path
+                self.position_map.set_position(block.idx, current_path)
                 rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
                 bucket.dummies_pos.remove(rand_offset)
                 bucket.real_pos[block.idx] = rand_offset

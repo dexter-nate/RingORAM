@@ -3,7 +3,7 @@ from RingBridge import *
 
 ring = RingBridge()
 # ALL OPS
-for _ in range(3):
+for _ in range(100):
     ring.access(1, 'R', None)
     print('#' * 150)
 
