@@ -1,4 +1,4 @@
-from RingOram import RingORAM
+from RingBridge import RingBridge
 from random import randint
 from time import sleep
 from Config import *
@@ -6,7 +6,7 @@ from Utils import *
 
 
 def test_evict_path(level):
-    oram = RingORAM()
+    oram = RingBridge()
     if level == 1:
         evict_number = 10
     elif level == 2:

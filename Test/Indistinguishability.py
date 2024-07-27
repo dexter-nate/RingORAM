@@ -1,4 +1,4 @@
-from RingOram import *
+from RingBridge import RingBridge
 from random import randint
 from time import sleep
 from collections import defaultdict
@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 
 
 def test_indistinguishability(level):
-    oram = RingORAM()  # Initialize the RingORAM
+    oram = RingBridge()
     if level == 1:
         path_number = 100
     elif level == 2:

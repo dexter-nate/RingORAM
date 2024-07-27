@@ -1,4 +1,4 @@
-from RingOram import RingORAM
+from RingBridge import RingBridge
 from random import randint
 from time import sleep
 from Config import *
@@ -6,7 +6,7 @@ from Utils import *
 
 
 def test_access(level):
-    oram = RingORAM()
+    oram = RingBridge()
     if level == 1:
         access_number = 1000
     elif level == 2:
