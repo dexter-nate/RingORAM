@@ -1,7 +1,6 @@
-from Config import *
 from Utils import *
 from Randomness.CustomRandom import *
-from Logger import *
+from Log.Logger import *
 from Server import ServerStorage
 from Client import ClientStorage
 
@@ -10,8 +9,8 @@ randomness = CustomRandom()
 
 class RingBridge:
     def __init__(self):
-        self.server_logger = Logger('server.log')
-        self.client_logger = Logger('client.log')
+        self.server_logger = Logger('oram_server.log')
+        self.client_logger = Logger('oram_client.log')
         self.server_logger.clear_log()
         self.client_logger.clear_log()
         hello_s = ServerStorage.hello()

@@ -23,7 +23,7 @@ def test_indistinguishability(level):
     path_counter = defaultdict(int)
     pattern = re.compile(r'CURRENT READ PATH: (\d+)')
 
-    log_file = '../Log/client.log'
+    log_file = '../Log/oram_client.log'
     with open(log_file, 'r') as file:
         for line in file:
             match = pattern.search(line)
