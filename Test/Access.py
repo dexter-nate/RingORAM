@@ -27,8 +27,8 @@ def test_access(level):
 
 
 def check_storages(oram):
-    for block_id in oram.position_map:
-        leaf_id = oram.position_map[block_id]
+    for block_id in oram.position_map.map:
+        leaf_id = oram.position_map.get_position(block_id)
         path = generate_path(leaf_id)
         found = False
         for bucket_id in path:
@@ -38,7 +38,7 @@ def check_storages(oram):
                 break
 
         if not found:
-            if oram.search_in_stash(block_id) is None:
+            if oram.stash.search_block(block_id) is None:
                 print(f'[FAILURE] TEST FAILED: BLOCK {block_id} NOT FOUND IN TREE OR IN STASH')
                 exit(1)
 

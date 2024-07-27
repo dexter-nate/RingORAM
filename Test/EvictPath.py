@@ -45,8 +45,8 @@ def count_real_blocks(oram, path):
     for bucket_id in path:
         bucket = oram.buckets[bucket_id]
         n += bucket.current_real_blocks
-    if n + len(oram.stash) < MAX_REAL_BLOCKS * len(path):
-        return n + len(oram.stash)
+    if n + len(oram.stash.stash) < MAX_REAL_BLOCKS * len(path):
+        return n + len(oram.stash.stash)
     else:
         return MAX_REAL_BLOCKS * len(path)
 

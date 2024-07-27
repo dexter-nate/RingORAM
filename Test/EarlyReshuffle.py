@@ -17,11 +17,11 @@ def test_early_reshuffle(level):
     for i in range(reshuffle_number*4):
         block_id = randint(0, REAL_BLOCKS_NUMBER-1)
         if (i+1) % RES_DUMMY_BLOCKS == 0:
-            leaf_id = oram.position_map[block_id]
+            leaf_id = oram.position_map.get_position(block_id)
             path = generate_path(leaf_id)
 
             num_exp_rb = 0
-            stash_size = len(oram.stash)
+            stash_size = len(oram.stash.stash)
             for bucket_idx in path:
                 num_exp_rb, stash_size = count_expected_real_blocks(oram, bucket_idx, stash_size)
 
