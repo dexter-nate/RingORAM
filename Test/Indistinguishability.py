@@ -5,6 +5,7 @@ from collections import defaultdict
 import re
 from scipy.stats import chisquare
 import numpy as np
+from matplotlib.ticker import MaxNLocator
 import matplotlib.pyplot as plt
 
 
@@ -18,7 +19,7 @@ def test_indistinguishability(level):
         path_number = 1000
     block_idx = 0
     for p in range(path_number):
-        oram.access(block_idx, 'R', None)  # Access block in read mode
+        oram.access(block_idx, 'R', None)
 
     path_counter = defaultdict(int)
     pattern = re.compile(r'CURRENT READ PATH: (\d+)')
@@ -41,12 +42,16 @@ def test_indistinguishability(level):
 
     # Plot the relative frequencies
     plt.bar(relative_frequencies.keys(), relative_frequencies.values())
-    plt.xlabel('CURRENT READ PATH')
+    plt.xlabel('Read Paths')
     plt.ylabel('Relative Frequency')
     plt.title('Distribution of Relative Frequencies')
+
+    # Ensure x-axis has integer ticks
+    ax = plt.gca()
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     plt.show()
 
-    print("\nRelative frequencies of CURRENT READ PATH:")
+    print("\nRelative frequencies of READ PATHS:")
     for path_value, relative_frequency in relative_frequencies.items():
         print(f'{path_value}: {relative_frequency:.2f}')
 
@@ -61,13 +66,14 @@ def test_indistinguishability(level):
     print(f"Chi-square Statistic: {chi2_stat:.4f}")
     print(f"             P-value: {p_value:.4f}")
 
-    red = '\033[91m'
-    green = '\033[92m'
-    reset = '\033[0m'
     if p_value > 0.05:
-        print(green + "The relative frequencies indicate a uniform distribution (cannot reject the null hypothesis)." + reset)
+        green = '\033[92m'
+        print(green + "The relative frequencies indicate a uniform distribution (cannot reject the null hypothesis).")
+        print("[SUCCESS] TEST PASSED")
     else:
-        print(red + "The relative frequencies do not indicate a uniform distribution (can reject the null hypothesis)." + reset)
+        red = '\033[91m'
+        print(red + "The relative frequencies do not indicate a uniform distribution (can reject the null hypothesis).")
+        print("[FAILURE] TEST FAILED")
 
 
 n = randint(1, 3)

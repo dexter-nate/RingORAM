@@ -27,6 +27,7 @@ def test_access(level):
 
 
 def check_storages(oram):
+    reset = '\033[0m'
     for block_id in oram.position_map.map:
         leaf_id = oram.position_map.get_position(block_id)
         path = generate_path(leaf_id)
@@ -39,10 +40,12 @@ def check_storages(oram):
 
         if not found:
             if oram.stash.search_block(block_id) is None:
-                print(f'[FAILURE] TEST FAILED: BLOCK {block_id} NOT FOUND IN TREE OR IN STASH')
+                red = '\033[91m'
+                print(red + f'[FAILURE] TEST FAILED: BLOCK {block_id} NOT FOUND IN TREE OR IN STASH')
                 exit(1)
 
-    print(f'[SUCCESS] TEST PASSED')
+    green = '\033[92m'
+    print(green + f'[SUCCESS] TEST PASSED')
 
 
 n = randint(1, 3)

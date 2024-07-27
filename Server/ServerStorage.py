@@ -54,5 +54,5 @@ class Bucket:
             block.validate()
 
     def __str__(self):
-        block_str = "\n".join(str(block) for block in self.blocks)
-        return f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\nBlocks:\n{block_str}"
+        block_str = "\n\t\t".join(block.__str__() for block in self.blocks)
+        return f"Count: {self.count}, Current Real Blocks: {self.current_real_blocks}, Real Positions: {self.real_pos}, Dummy Positions: {self.dummies_pos}\n\tBlocks:\n\t\t{block_str}"

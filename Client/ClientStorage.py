@@ -34,4 +34,4 @@ class Stash:
         return None
 
     def __str__(self):
-        return str([str(block) for block in self.stash])
+        return str([block.__str__() for block in self.stash])

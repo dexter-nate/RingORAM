@@ -31,12 +31,14 @@ def test_early_reshuffle(level):
             for bucket_idx in path:
                 bucket = oram.buckets[bucket_idx]
                 if bucket_idx == 0 and bucket.current_real_blocks != num_exp_rb:
-                    print('[FAILURE] TEST FAILED')
+                    red = '\033[91m'
+                    print(red + '[FAILURE] TEST FAILED')
                     exit(1)
         else:
             oram.access(block_id, 'R', None)
 
-    print(f'[SUCCESS] TEST PASSED')
+    green = '\033[92m'
+    print(green + f'[SUCCESS] TEST PASSED')
 
 
 def count_expected_real_blocks(oram, bucket_idx, stash_size):

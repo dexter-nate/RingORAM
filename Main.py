@@ -7,6 +7,8 @@ for _ in range(100):
     ring.access(1, 'R', None)
     print('#' * 150)
 
+ring.print_state()
+
 """
 # READ BLOCK 0
 ring.print_state()

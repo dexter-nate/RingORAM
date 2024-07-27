@@ -35,7 +35,7 @@ class RingBridge:
 
         # Assign for each real block a random leaf
         self.init_position_map()
-        init_pos_map = '[*] ORAM INFO: INITIALIZATION --> POS MAP: ' + str(self.position_map)
+        init_pos_map = '[*] ORAM INFO: INITIALIZATION --> POS MAP: ' + self.position_map.__str__()
         print(init_pos_map)
         self.client_logger.log_message(init_pos_map)
 
@@ -190,27 +190,23 @@ class RingBridge:
                 print(reshuffle_info)
                 self.server_logger.log_message(reshuffle_info)
 
-                # print(f"--> BEFORE: {bucket}")
+                # print(f"--> BEFORE: {bucket.__str__()}")
                 self.read_bucket(bucket_index)
                 self.write_bucket(bucket_index, leaf_index)
                 bucket.count = 0
-                # print(f"--> AFTER: {bucket}")
+                # print(f"--> AFTER: {bucket.__str__()}")
 
     def print_state(self):
-        print("\nPosition Map:", self.position_map)
-        print("Buckets:")
+        print("\nPosition Map:")
+        print(self.position_map.__str__())
+
+        print("\nBuckets:")
         for i, bucket in enumerate(self.buckets):
-            print("Bucket", i, ":")
-            print("  Current Real Blocks:", bucket.current_real_blocks)
-            print("  Count:", bucket.count)
-            print("  Real Positions:", bucket.real_pos)
-            print("  Dummy Positions:", bucket.dummies_pos)
-            print("  Blocks:")
-            for block in bucket.blocks:
-                print("    ", block)
-        if len(self.stash) == 0:
+            print(f"Bucket {i}:")
+            print(f"\t{bucket.__str__()}")
+
+        if len(self.stash.stash) == 0:
             print("!Empty Stash!")
         else:
-            print("Stash:")
-            for block in self.stash:
-                print("  ", block)
+            print("\nStash:")
+            print(self.stash.__str__())

@@ -35,9 +35,12 @@ def test_evict_path(level):
                     bucket_id = path[idx]
                     bucket = oram.buckets[bucket_id]
                     if bucket.current_real_blocks != cardinalities[idx]:
-                        print('[FAILURE] TEST FAILED')
+                        red = '\033[91m'
+                        print(red + '[FAILURE] TEST FAILED')
                         exit(1)
-        print(f'[SUCCESS] TEST PASSED')
+
+    green = '\033[92m'
+    print(green + f'[SUCCESS] TEST PASSED')
 
 
 def count_real_blocks(oram, path):

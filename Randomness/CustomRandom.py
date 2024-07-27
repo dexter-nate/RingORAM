@@ -4,7 +4,6 @@ import importlib.resources
 
 
 class CustomRandom:
-
     def __init__(self):
         self.byte_window = {'start': 0, 'end': 0}
         self.file = importlib.resources.open_binary('Randomness', 'randomness.bin')
