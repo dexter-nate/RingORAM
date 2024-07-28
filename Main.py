@@ -3,11 +3,13 @@ from RingBridge import *
 
 ring = RingBridge()
 # ALL OPS
-for _ in range(100):
-    ring.access(1, 'R', None)
-    print('#' * 150)
+for i in range(4):
+    if i % 2 == 0:
+        ring.access(i, 'R', None)
+    else:
+        ring.access(i, 'W', i)
 
-ring.print_state()
+    print('#' * 150)
 
 """
 # READ BLOCK 0
