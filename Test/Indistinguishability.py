@@ -14,9 +14,9 @@ def test_indistinguishability(level):
     if level == 1:
         path_number = 100
     elif level == 2:
-        path_number = 100
-    else:
         path_number = 1000
+    else:
+        path_number = 10000
     block_idx = 0
     for p in range(path_number):
         oram.access(block_idx, 'R', None)
