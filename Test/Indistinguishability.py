@@ -7,16 +7,18 @@ from scipy.stats import chisquare
 import numpy as np
 from matplotlib.ticker import MaxNLocator
 import matplotlib.pyplot as plt
+from Config import *
 
 
 def test_indistinguishability(level):
     oram = RingBridge()
     if level == 1:
-        path_number = 100
+        path_number = LEAVES_NUMBER * 10
     elif level == 2:
-        path_number = 1000
+        path_number = LEAVES_NUMBER * 100
     else:
-        path_number = 10000
+        path_number = LEAVES_NUMBER * 1000
+
     block_idx = 0
     for p in range(path_number):
         oram.access(block_idx, 'R', None)
@@ -37,12 +39,13 @@ def test_indistinguishability(level):
 
     observed_frequencies = list(path_counter.values())
     expected_frequencies = [total_accesses / len(path_counter)] * len(path_counter)
+
     chi2_stat, p_value = chisquare(observed_frequencies, f_exp=expected_frequencies)
     std_dev = np.std(list(relative_frequencies.values()))
 
     # Plot the relative frequencies
     plt.bar(relative_frequencies.keys(), relative_frequencies.values())
-    plt.xlabel('Read Paths')
+    plt.xlabel('Read Path')
     plt.ylabel('Relative Frequency')
     plt.title('Distribution of Relative Frequencies')
 
@@ -53,7 +56,7 @@ def test_indistinguishability(level):
 
     print("\nRelative frequencies of READ PATHS:")
     for path_value, relative_frequency in relative_frequencies.items():
-        print(f'{path_value}: {relative_frequency:.2f}')
+        print(f'{path_value}: {relative_frequency:.4f}')
 
     '''
     1. Standard Deviation of Relative Frequencies:
