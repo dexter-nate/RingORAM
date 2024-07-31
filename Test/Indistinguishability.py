@@ -1,5 +1,4 @@
 from RingBridge import RingBridge
-from random import randint
 from time import sleep
 from collections import defaultdict
 import re
@@ -10,15 +9,9 @@ import matplotlib.pyplot as plt
 from Config import *
 
 
-def test_indistinguishability(level):
+def test_indistinguishability():
     oram = RingBridge()
-    if level == 1:
-        path_number = LEAVES_NUMBER * 10
-    elif level == 2:
-        path_number = LEAVES_NUMBER * 100
-    else:
-        path_number = LEAVES_NUMBER * 1000
-
+    path_number = LEAVES_NUMBER * 400
     block_idx = 0
     for p in range(path_number):
         oram.access(block_idx, 'R', None)
@@ -39,6 +32,10 @@ def test_indistinguishability(level):
 
     observed_frequencies = list(path_counter.values())
     expected_frequencies = [total_accesses / len(path_counter)] * len(path_counter)
+    expected_frequencies = [int(f) for f in expected_frequencies]
+
+    print(expected_frequencies)
+    print(observed_frequencies)
 
     chi2_stat, p_value = chisquare(observed_frequencies, f_exp=expected_frequencies)
     std_dev = np.std(list(relative_frequencies.values()))
@@ -79,7 +76,6 @@ def test_indistinguishability(level):
         print("[FAILURE] TEST FAILED")
 
 
-n = randint(1, 3)
-print(f'... TEST LEVEL {n} STARTS ...')
+print(f'... TEST STARTS ...')
 sleep(1)
-test_indistinguishability(n)
+test_indistinguishability()

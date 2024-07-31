@@ -9,7 +9,7 @@ class EndOfFileError(Exception):
 
 class CustomRandom:
     def __init__(self):
-        self.file_names = ['randomness' + str(i) + '.bin' for i in range(1, 21)]
+        self.file_names = ['randomness' + str(i) + '.bin' for i in range(1, 51)]
         self.current_file_index = 0
         self.byte_window = {'start': 0, 'end': 0}
         self.file = self._open_current_file()
