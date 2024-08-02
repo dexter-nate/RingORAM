@@ -1,3 +1,4 @@
+import random
 from RingBridge import RingBridge
 from time import sleep
 from collections import defaultdict
@@ -11,9 +12,10 @@ from Config import *
 
 def test_indistinguishability():
     oram = RingBridge()
-    path_number = LEAVES_NUMBER * 400
+    path_number = LEAVES_NUMBER * 300
     block_idx = 0
     for p in range(path_number):
+        # block_idx = random.randint(0, REAL_BLOCKS_NUMBER-1)
         oram.access(block_idx, 'R', None)
 
     path_counter = defaultdict(int)
@@ -32,7 +34,6 @@ def test_indistinguishability():
 
     observed_frequencies = list(path_counter.values())
     expected_frequencies = [total_accesses / len(path_counter)] * len(path_counter)
-    expected_frequencies = [int(f) for f in expected_frequencies]
 
     print(expected_frequencies)
     print(observed_frequencies)

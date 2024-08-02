@@ -164,22 +164,29 @@ class RingBridge:
         bucket = self.buckets[bucket_idx]
         bucket.reset_dummies_pos()
         bucket.valid_all_block()
+
         for _ in range(MAX_REAL_BLOCKS):
             if len(self.stash.stash) > 0:
-                rand_pos = randomness.get_rand(self.stash.stash)
-                block = self.stash.stash.pop(rand_pos)
-                block.set_path(current_path)
-                self.position_map.set_position(block.idx, current_path)
-                rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
-                bucket.dummies_pos.remove(rand_offset)
-                bucket.real_pos[block.idx] = rand_offset
-                bucket.blocks[rand_offset] = block
-                bucket.current_real_blocks += 1
-                writing_info = f"[*] ORAM INFO: W BUCKET {bucket_idx} -- W BLOCK [ID: {block.idx} | DATA: {block.data}]"
-                print(writing_info)
-                self.server_logger.log_message(writing_info)
+                if bucket.current_real_blocks < MAX_REAL_BLOCKS:
+                    rand_pos = randomness.get_rand(self.stash.stash)
+                    block = self.stash.stash.pop(rand_pos)
+
+                    block.set_path(current_path)
+                    self.position_map.set_position(block.idx, current_path)
+
+                    rand_offset = randomness.get_rand(bucket.dummies_pos, element=True)
+                    bucket.dummies_pos.remove(rand_offset)
+                    bucket.real_pos[block.idx] = rand_offset
+                    bucket.blocks[rand_offset] = block
+                    bucket.current_real_blocks += 1
+
+                    writing_info = f"[*] ORAM INFO: W BUCKET {bucket_idx} -- W BLOCK [ID: {block.idx} | DATA: {block.data}]"
+                    print(writing_info)
+                    self.server_logger.log_message(writing_info)
+                else:
+                    break
             else:
-                break  # if stash is empty
+                break
 
     def early_reshuffle(self, leaf_index):
         path = generate_path(leaf_index)
