@@ -12,10 +12,10 @@ from Config import *
 
 def test_indistinguishability():
     oram = RingBridge()
-    path_number = LEAVES_NUMBER * 300
-    block_idx = 0
+    path_number = LEAVES_NUMBER * 10000
+    # block_idx = 0
     for p in range(path_number):
-        # block_idx = random.randint(0, REAL_BLOCKS_NUMBER-1)
+        block_idx = random.randint(0, REAL_BLOCKS_NUMBER-1)
         oram.access(block_idx, 'R', None)
 
     path_counter = defaultdict(int)

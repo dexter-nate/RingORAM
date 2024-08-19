@@ -1,16 +1,22 @@
 from RingBridge import *
+import random
 
 
 ring = RingBridge()
+
 ring.print_state()
+
 # ALL OPS
-for i in range(4):
+for i in range(10):
+    block_idx = random.randint(0, REAL_BLOCKS_NUMBER-1)
     if i % 2 == 0:
-        ring.access(i, 'R', None)
+        ring.access(block_idx, 'R', None)
     else:
-        ring.access(i, 'W', i)
+        ring.access(block_idx, 'W', i)
 
     print('#' * 150)
+
+ring.print_state()
 
 """
 # READ BLOCK 0
