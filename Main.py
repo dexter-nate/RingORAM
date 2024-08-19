@@ -2,6 +2,7 @@ from RingBridge import *
 
 
 ring = RingBridge()
+ring.print_state()
 # ALL OPS
 for i in range(4):
     if i % 2 == 0:

@@ -31,7 +31,7 @@ class RingBridge:
         self.server_logger.log_message(init_params)
 
         # Star inserting all dummies
-        self.buckets = [ServerStorage.Bucket(randomness) for _ in range(BUCKETS_NUMBER)]
+        self.buckets = [ServerStorage.Bucket(randomness, i) for i in range(BUCKETS_NUMBER)]
 
         # Assign for each real block a random leaf
         self.init_position_map()
@@ -209,7 +209,6 @@ class RingBridge:
 
         print("\nBuckets:")
         for i, bucket in enumerate(self.buckets):
-            print(f"Bucket {i}:")
             print(f"\t{bucket.__str__()}")
 
         if len(self.stash.stash) == 0:

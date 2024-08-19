@@ -5,7 +5,7 @@ import math
 CHILD_FOR_BUCKET = 2
 
 # N - Size express as number of real block
-REAL_BLOCKS_NUMBER = 2**8-1
+REAL_BLOCKS_NUMBER = 2**3-1
 
 # Scalar to expand real_block with dummy block - Ideal implementation should go from 6n to 8n, real goes from 2n to 4n
 SC = 8
