@@ -36,7 +36,6 @@ def test_access(level):
 
 def check_storages(oram):
     # Function to verify that all blocks are correctly stored either in the tree or in the stash.
-    reset = '\033[0m'  # ANSI code to reset text color.
 
     for block_id in oram.position_map.map:
         leaf_id = oram.position_map.get_position(block_id)
