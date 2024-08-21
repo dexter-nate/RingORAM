@@ -1,54 +1,23 @@
 from RingBridge import *
 import random
 
-
+# Initialize the RingBridge ORAM system.
 ring = RingBridge()
 
+# Print the initial state of the ORAM system.
 ring.print_state()
 
-# ALL OPS
+# Perform a series of operations.
 for i in range(10):
-    block_idx = random.randint(0, REAL_BLOCKS_NUMBER-1)
+    block_idx = random.randint(0, REAL_BLOCKS_NUMBER - 1)  # Select a random block index.
+
+    # Alternate between read and write operations.
     if i % 2 == 0:
-        ring.access(block_idx, 'R', None)
+        ring.access(block_idx, 'R', None)  # Perform a read operation.
     else:
-        ring.access(block_idx, 'W', i)
+        ring.access(block_idx, 'W', i)  # Perform a write operation with data `i`.
 
-    print('#' * 150)
+    print('#' * 150)  # Print a separator for clarity.
 
+# Print the final state of the ORAM system.
 ring.print_state()
-
-"""
-# READ BLOCK 0
-ring.print_state()
-ring.access(0, 'R', new_data=None)
-ring.print_state()
-ring.access(0, 'R', new_data=None)
-ring.print_state()
-"""
-
-""""
-# READ & WRITE BUCKET 2
-ring.print_state()
-ring.read_bucket(2)
-ring.print_state()
-ring.write_bucket(2)
-ring.print_state()
-"""
-
-"""
-# RESHUFFLE BUCKET 0
-ring.print_state()
-ring.access(0, 'R', new_data=None)
-ring.access(1, 'R', new_data=None)
-ring.access(2, 'R', new_data=None)
-ring.access(0, 'R', new_data=None)
-"""
-
-"""
-# EVICT PATH
-ring.print_state()
-ring.evict_path()
-ring.evict_path()
-ring.print_state()
-"""
