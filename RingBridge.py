@@ -81,7 +81,7 @@ class RingBridge:
             leaf_id = rand_path
             path = generate_path(leaf_id)
             block = ServerStorage.Block(block_idx, block_idx, True, rand_path)
-            block.set_data(block.data)
+
             for bucket_idx in path:
                 bucket = self.buckets[bucket_idx]
                 if bucket.current_real_blocks < MAX_REAL_BLOCKS:
