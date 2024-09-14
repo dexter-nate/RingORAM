@@ -1,4 +1,4 @@
-from RingBridge import *
+from Main.RingBridge import *
 import random
 
 # Initialize the RingBridge ORAM system.

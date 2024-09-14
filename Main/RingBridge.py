@@ -1,4 +1,4 @@
-from Utils import *
+from Main.Utils import *
 from Randomness.CustomRandom import *
 from Log.Logger import *
 from Server import ServerStorage

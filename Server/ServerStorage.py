@@ -1,4 +1,4 @@
-from Config import *
+from Main.Config import *
 
 
 def hello():

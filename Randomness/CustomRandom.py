@@ -1,4 +1,4 @@
-from Config import *
+from Main.Config import *
 import math
 import importlib.resources
 
@@ -12,7 +12,7 @@ class CustomRandom:
     def __init__(self):
         # Initializes the custom random number generator.
         # Loads binary files containing random data.
-        self.file_names = ['randomness' + str(i) + '.bin' for i in range(1, 51)]
+        self.file_names = ['randomness' + str(i) + '.bin' for i in range(1, 11)]
         self.current_file_index = 0
         self.byte_window = {'start': 0, 'end': 0}
         self.file = self._open_current_file()

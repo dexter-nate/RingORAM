@@ -1,8 +1,7 @@
-from RingBridge import RingBridge
+from Main.RingBridge import RingBridge
 from random import randint
 from time import sleep
-from Config import *
-from Utils import *
+from Main.Utils import *
 
 
 def test_access(level):
