@@ -1,6 +1,6 @@
-from Main.RingBridge import RingBridge
 from random import randint
 from time import sleep
+from Main.RingBridge import RingBridge
 from Main.Utils import *
 
 

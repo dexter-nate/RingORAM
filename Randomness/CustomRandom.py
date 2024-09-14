@@ -1,6 +1,6 @@
-from Main.Config import *
 import math
 import importlib.resources
+from Main.Config import *
 
 
 class EndOfFileError(Exception):

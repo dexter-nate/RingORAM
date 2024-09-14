@@ -1,12 +1,12 @@
 import random
-from Main.RingBridge import RingBridge
+import re
 from time import sleep
 from collections import defaultdict
-import re
 from scipy.stats import chisquare
 import numpy as np
 from matplotlib.ticker import MaxNLocator
 import matplotlib.pyplot as plt
+from Main.RingBridge import RingBridge
 from Main.Config import *
 
 

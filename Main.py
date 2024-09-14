@@ -1,5 +1,5 @@
-from Main.RingBridge import *
 import random
+from Main.RingBridge import *
 
 # Initialize the RingBridge ORAM system.
 ring = RingBridge()
