@@ -2,7 +2,7 @@ Simplified RingORAM Model
 
 Project Structure
 
-    RingBridge.py: Contains the RingBridge class, which handles the core RingORAM operations including main functionalities.
+    RingBridge.py: RingOram class, which handles the core operations including main functionalities.
     Utils.py: Provides utility functions for generating paths and eviction lists.
     Config.py: Contains configuration constants used throughout the project.
     ServerStorage.py: Defines server-side storage structures and operations.
