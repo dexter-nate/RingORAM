@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This repository contains the implementation developed as part of my Bachelor's Thesis, focused on **Ring ORAM (Oblivious RAM)**.
+This repository contains the implementation developed as part of my Bachelor's Thesis, focused on **Ring Oblivious Random Access Memory (ORAM)**.
 
 The project provides a simplified Python implementation of the Ring ORAM protocol, exploring its core mechanisms for privacy-preserving remote storage access.
 
